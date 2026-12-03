@@ -34,7 +34,7 @@ h1{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
 h1 span{color:var(--accent)}
 nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav button{flex:1 0 auto;white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;padding:10px 3px;font:600 13px system-ui;letter-spacing:-.01em;color:var(--muted);cursor:pointer}
+nav button{flex:1 0 auto;white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;padding:10px 1px;font:600 13px system-ui;letter-spacing:-.015em;color:var(--muted);cursor:pointer}
 nav button.on{color:var(--ink);border-color:var(--accent)}
 main{max-width:720px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -114,6 +114,7 @@ h2{font-size:17px;margin:0 0 8px}
   <nav>
     <button data-tab="edzes" class="on">Edzés</button>
     <button data-tab="haladas">Előrehaladás</button>
+    <button data-tab="test">Test</button>
     <button data-tab="piheno">Pihenő</button>
     <button data-tab="modosit">Módosítás</button>
     <button data-tab="beall">Beállítások</button>
@@ -171,6 +172,9 @@ h2{font-size:17px;margin:0 0 8px}
     </div>
   </section>
 
+  <!-- TEST -->
+  <section id="v-test" class="hidden"></section>
+
   <!-- MÓDOSÍTÁS -->
   <section id="v-modosit" class="hidden"></section>
 
@@ -190,7 +194,7 @@ h2{font-size:17px;margin:0 0 8px}
     </div>
     <div class="card">
       <h2>Napló mentése, visszatöltése</h2>
-      <p class="muted">A mentett edzések ezen a telefonon, a böngészőben tárolódnak. Időnként exportáld Excelbe, így megmaradnak telefoncsere vagy böngészőtörlés után is, és visszatölthetők.</p>
+      <p class="muted">A mentett edzések és testmérések ezen a telefonon, a böngészőben tárolódnak. Időnként exportáld Excelbe, így megmaradnak telefoncsere vagy böngészőtörlés után is, és visszatölthetők.</p>
       <div class="row">
         <button class="btn primary" id="exportBtn">Napló exportálása Excelbe</button>
         <label class="btn">Napló visszatöltése Excelből<input type="file" id="importFile" accept=".xlsx" hidden></label>
@@ -473,6 +477,10 @@ function show() {
   $("#v-piheno").classList.toggle("hidden", tab !== "piheno");
   $("#v-sugo").classList.toggle("hidden", tab !== "sugo");
   $("#v-modosit").classList.toggle("hidden", tab !== "modosit");
+  $("#v-test").classList.toggle("hidden", tab !== "test");
+  if (tab === "test") renderBody();
+  const nb = document.querySelector(`nav button[data-tab="${tab}"]`), nv = document.querySelector("nav");
+  if (nb && nv.scrollWidth > nv.clientWidth) { const l = nb.offsetLeft - nv.offsetLeft; if (l < nv.scrollLeft) nv.scrollLeft = l; else if (l + nb.offsetWidth > nv.scrollLeft + nv.clientWidth) nv.scrollLeft = l + nb.offsetWidth - nv.clientWidth; }
   if (tab === "modosit") renderEdit();
   if (tab === "sugo") $("#sugoBack").onclick = () => { tab = "edzes"; show(); };
   if (tab === "piheno") renderRest();
@@ -486,7 +494,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b
 function renderHome() {
   const el = $("#v-home");
   if (!fullPlan().length) { el.innerHTML = `<div class="card"><h2>Nincs még edzésterv</h2><p class="muted">Tedd az <b>edzesterv.xlsx</b> fájlt az oldal mellé a GitHubon, vagy töltsd be a telefonodról.</p><label class="btn primary">Edzésterv betöltése<input type="file" accept=".xlsx" hidden id="planFile3"></label></div>`; $("#planFile3").onchange = loadPlanFile; return; }
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="muted">Terv: ${esc(planMeta.src || "–")}</span><label class="btn small">Másik terv<input type="file" accept=".xlsx" hidden id="planFile2"></label></div><p class="muted" style="margin:0 0 10px">Melyik napot edzed ma?</p>` + days().map(d => {
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="muted">Terv: ${esc(planMeta.src || "–")}</span><label class="btn small">Másik terv<input type="file" accept=".xlsx" hidden id="planFile2"></label></div>${(() => { const cs = caliperStatus(); const t = body.some(e => e.date === today()); const items = []; if (!t && !offTime(nowHM())) items.push(`reggeli testsúlymérés (${esc(bProf.ido)})`); if (cs.due) items.push("heti kaliperes mérés"); return items.length ? `<button class="msg" id="bRemind" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit;font-size:14px">⏰ Ma esedékes: ${items.join(", ")} → Test fül</button>` : ""; })()}<p class="muted" style="margin:0 0 10px">Melyik napot edzed ma?</p>` + days().map(d => {
     const exs = exOf(d); const last = log.filter(e => e.nap === d).map(e => e.date).sort().pop();
     return `<button class="card daycard" data-day="${esc(d)}"><div><b>${esc(d)}</b><div class="muted">${exs.length} gyakorlat${last ? " · legutóbb: " + huDate(last) : ""}</div></div><span style="font-size:24px;color:var(--accent)">›</span></button>`;
   }).join("");
@@ -494,6 +502,7 @@ function renderHome() {
   el.querySelectorAll("[data-day]").forEach(b => b.onclick = () => startDay(b.dataset.day));
   $("#planFile2").onchange = loadPlanFile;
   $("#helpBtn").onclick = () => { tab = "sugo"; show(); };
+  if ($("#bRemind")) $("#bRemind").onclick = () => { tab = "test"; show(); };
 }
 function startDay(nap) {
   const d = today();
@@ -823,22 +832,189 @@ function chart(S, M) {
   if (M.dual) for (const v of ticks(sb)) g += `<text x="${W - R + 5}" y="${sb.y(v) + 4}">${fmt(v)}</text>`;
   const nx = Math.min(S.length, 5);
   for (let i = 0; i < nx; i++) { const s = S[Math.round(i * (S.length - 1) / Math.max(1, nx - 1))]; const [, m, d] = s.date.split("-"); g += `<text x="${X(s.date)}" y="${H - 12}" text-anchor="middle">${m}.${d}.</text>`; }
-  const line = (vals, sc, color) => {
+  const line = (vals, sc, color, marks = true) => {
     const pts = S.map((s, i) => [X(s.date), sc.y(vals[i])]);
-    let out = `<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
-    pts.forEach((p, i) => { const drop = i > 0 && vals[i] < vals[i - 1]; out += `<circle cx="${p[0]}" cy="${p[1]}" r="${drop ? 5 : 3.5}" fill="${drop ? "var(--bad)" : color}" stroke="var(--card)" stroke-width="1.5"><title>${huDate(S[i].date)}: ${fmt(vals[i])}</title></circle>`; });
+    let out = `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    const dense = pts.length > 30;
+    pts.forEach((p, i) => { const drop = marks && i > 0 && vals[i] < vals[i - 1]; if (dense && !drop && i !== pts.length - 1) return; out += `<circle cx="${p[0]}" cy="${p[1]}" r="${drop ? (dense ? 4 : 5) : 3.5}" fill="${drop ? "var(--bad)" : color}" stroke="var(--card)" stroke-width="1.5"><title>${huDate(S[i].date)}: ${fmt(vals[i])}</title></circle>`; });
     return out;
   };
-  g += line(A, ya, "var(--chart1)");
-  if (Bv) g += line(Bv, sb, "var(--chart2)");
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Előrehaladás grafikon">${g}</svg><div class="muted" style="font-size:12px">Piros pont = visszaesés az előző alkalomhoz képest.</div>`;
+  g += line(A, ya, "var(--chart1)", !M.noMarks);
+  if (Bv) g += line(Bv, sb, "var(--chart2)", !M.dual && !M.noMarks);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafikon">${g}</svg>${M.noMarks ? "" : `<div class="muted" style="font-size:12px">Piros pont = visszaesés az előző alkalomhoz képest.</div>`}`;
+}
+
+/* ================= Test (testsúly, testzsír) ================= */
+let body = store.get("ez_body", []); // [{date, kg, bf, mell, has, comb, kor}]
+let bProf = Object.assign({ kor: null, mode: "pct", ido: "07:00", nap: 1 }, store.get("ez_bprof", {}));
+const NAPOK = ["vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat"];
+const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const hm2min = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
+const offTime = t => { const a = hm2min(t), b = hm2min(bProf.ido); return a != null && b != null && Math.abs(a - b) > 60; };
+function caliperStatus() { // heti kaliperes mérés esedékessége
+  const lastJ = body.filter(e => e.comb != null).map(e => e.date).sort().pop() || null;
+  const daysSince = lastJ ? Math.round((new Date(today()) - new Date(lastJ)) / 86400000) : null;
+  const isDay = new Date().getDay() === +bProf.nap;
+  const due = lastJ == null ? isDay : (daysSince >= 7 || (isDay && daysSince >= 4));
+  return { lastJ, daysSince, isDay, due };
+}
+let bMetric = "suly", bRange = "365";
+const saveBody = () => store.set("ez_body", body);
+// Jackson–Pollock 3 pontos (férfi: mellkas, has, comb) + Siri-képlet
+// Nők: tricepsz, csípő (suprailiacalis), comb
+function jp3(sum, age, nem) {
+  const D = nem === "no"
+    ? 1.0994921 - 0.0009929 * sum + 0.0000023 * sum * sum - 0.0001392 * age
+    : 1.10938 - 0.0008267 * sum + 0.0000016 * sum * sum - 0.0002574 * age;
+  return 495 / D - 450;
+}
+const SITES = { ferfi: [["mell", "Mellkas"], ["has", "Has"], ["comb", "Comb"]], no: [["tric", "Tricepsz"], ["csipo", "Csípő"], ["comb", "Comb"]] };
+const SITE_HELP = {
+  mell: "ferde redő a hónalj elülső széle és a mellbimbó közötti távolság felénél.",
+  has: "függőleges redő a köldöktől kb. 2 cm-re oldalra.",
+  tric: "függőleges redő a felkar hátsó oldalán, a váll csúcsa és a könyök közötti felezőpontban (a kar lazán lóg).",
+  csipo: "ferde redő közvetlenül a csípőcsont taraja fölött, a hónalj elülső vonalában.",
+  comb: "függőleges redő a comb elején, a csípőhajlat és a térdkalács felső széle közötti felezőpontban."
+};
+const siteTxt = e => (SITES[e.nem === "no" ? "no" : "ferfi"]).map(([k]) => e[k]).every(v => v != null) ? (SITES[e.nem === "no" ? "no" : "ferfi"]).map(([k]) => fmt(e[k])).join(" / ") : "";
+const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+function bodyStats(e) { const fat = e.kg != null && e.bf != null ? e.kg * e.bf / 100 : null; return { ...e, fat, lean: fat != null ? e.kg - fat : null }; }
+function deltaHtml(a, b, unit, goodDown) {
+  if (a == null || b == null) return "";
+  const d = Math.round((b - a) * 10) / 10; if (!d) return `<span class="muted">±0 ${unit}</span>`;
+  const good = goodDown == null ? null : (d < 0) === goodDown;
+  return `<span style="color:${good == null ? "var(--muted)" : good ? "var(--good)" : "var(--bad)"}">${d > 0 ? "+" : ""}${fmt(d)} ${unit}</span>`;
+}
+function renderBody() {
+  const el = $("#v-test");
+  const cs = caliperStatus();
+  const todayRec = body.find(e => e.date === today());
+  const mode = bProf.modeTouched === today() ? bProf.mode : (cs.due ? "jp3" : (bProf.mode || "pct"));
+  const nowOff = offTime(nowHM());
+  const nem = bProf.nem === "no" ? "no" : "ferfi";
+  const fromDate = bRange === "all" ? "" : (() => { const d = new Date(); d.setDate(d.getDate() - +bRange); return d.toISOString().slice(0, 10); })();
+  const all = body.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(bodyStats);
+  const R = all.filter(e => e.date >= fromDate);
+  const firstOf = k => R.find(e => e[k] != null), lastOf = k => R.slice().reverse().find(e => e[k] != null);
+  const card = (k, label, unit, goodDown, dec = 1) => { const a = firstOf(k), b = lastOf(k); return `<div class="stat"><div class="v">${b ? fmt(r1(b[k])) : "–"}<span style="font-size:13px;font-weight:600"> ${b ? unit : ""}</span></div><div class="l">${label}${a && b && a !== b ? " · " + deltaHtml(a[k], b[k], unit === "%" ? "%-pont" : unit, goodDown) : ""}</div></div>`; };
+  const metrics = {
+    suly: { label: "Testsúly", a: e => e.kg, la: "Testsúly (kg)", need: ["kg"], noMarks: true },
+    bf: { label: "Testzsír %", a: e => e.bf, la: "Testzsír (%)", need: ["bf"], noMarks: true },
+    mind: { label: "Súly + zsír %", a: e => e.kg, b: e => e.bf, la: "Testsúly (kg, bal skála)", lb: "Testzsír % (jobb skála)", dual: true, need: ["kg", "bf"], noMarks: true },
+    tomeg: { label: "Zsír / zsírmentes", a: e => e.lean, b: e => e.fat, la: "Zsírmentes tömeg (kg, bal)", lb: "Zsírtömeg (kg, jobb)", dual: true, need: ["lean", "fat"], noMarks: true }
+  };
+  const M = metrics[bMetric];
+  const S = R.filter(e => M.need.every(k => e[k] != null));
+  el.innerHTML = `
+    <div class="card" style="padding:12px 14px">
+      <div class="row" style="justify-content:space-between">
+        <b>Mérési rend</b>
+        <button class="btn small" id="bRendBtn">Beállítás</button>
+      </div>
+      <div class="muted" style="margin-top:4px">Testsúly: minden reggel <b>${esc(bProf.ido)}</b> körül · Kaliper: hetente, <b>${NAPOK[+bProf.nap]}</b></div>
+      <div id="bRend" class="form hidden">
+        <div class="grid2">
+          <div><label>Mérés időpontja</label><input class="f" type="time" id="bIdo" value="${esc(bProf.ido)}"></div>
+          <div><label>Kaliperes mérés napja</label><select id="bNap">${NAPOK.map((n, i) => `<option value="${i}" ${+bProf.nap === i ? "selected" : ""}>${n}</option>`).join("").replace(/(<option value="0"[^>]*>vasárnap<\/option>)(.*)/, "$2$1")}</select></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:grid;gap:6px">
+        <div class="msg" style="margin:0;${todayRec ? "background:var(--input)" : ""}">${todayRec ? `✓ Mai mérés megvan${todayRec.ido ? ` (${esc(todayRec.ido)})` : ""}${todayRec.ido && offTime(todayRec.ido) ? ` – <span style="color:var(--bad)">eltér a szokásostól</span>` : ""}.` : nowOff ? `Ma még nem mértél. A szokásos időpontod <b>${esc(bProf.ido)}</b> – most ${nowHM()} van, egy eltérő időpontú mérés pár tized kg-ot is eltérhet.` : `Most van a mérés ideje (${esc(bProf.ido)} ± 1 óra). Ébredés és WC után, evés-ivás előtt mérj.`}</div>
+        <div class="msg" style="margin:0;${cs.due ? "" : "background:var(--input)"}">${cs.due ? `<b>Esedékes a heti kaliperes mérés.</b> ${cs.lastJ ? `Utoljára ${cs.daysSince} napja (${huDate(cs.lastJ)}).` : "Még nem volt."}` : (cs.lastJ ? `Kaliper: utoljára ${cs.daysSince ? cs.daysSince + " napja" : "ma"} – a következő ${NAPOK[+bProf.nap]}.` : `Még nem volt kaliperes mérés – az első: ${NAPOK[+bProf.nap]}.`)}</div>
+      </div>
+    </div>
+    <div class="card form">
+      <h2>Új mérés</h2>
+      <div class="grid2">
+        <div><label>Dátum</label><input class="f" type="date" id="bDate" value="${today()}"></div>
+        <div><label>Testsúly (kg)</label><input class="f" id="bKg" inputmode="decimal" placeholder="pl. 82,4"></div>
+      </div>
+      <label>Testzsír</label>
+      <div class="seg" id="bMode" style="margin-top:0"><button data-bm="pct" class="${mode === "pct" ? "on" : ""}">Beírom a %-ot</button><button data-bm="jp3" class="${mode === "jp3" ? "on" : ""}">3 pontos mérés (kaliper)</button></div>
+      ${mode === "pct" ? `<input class="f" id="bBf" inputmode="decimal" placeholder="Testzsír % (opcionális)">` : `
+        <div class="seg" id="bNem"><button data-nem="ferfi" class="${nem === "ferfi" ? "on" : ""}">Férfi</button><button data-nem="no" class="${nem === "no" ? "on" : ""}">Nő</button></div>
+        <div class="grid2">
+          <div><label>Életkor (év)</label><input class="f" id="bKor" inputmode="numeric" value="${bProf.kor ?? ""}" placeholder="pl. 35"></div>
+          ${SITES[nem].map(([k, l], i) => `<div><label>${l} (mm)</label><input class="f jp" id="bS${i}" inputmode="decimal"></div>`).join("")}
+        </div>
+        <div class="goal" id="bCalc" style="margin-bottom:0">Add meg az életkort és a 3 bőrredőt.</div>
+        <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Hogyan mérj?</summary>
+          <div class="help" style="margin-top:6px">
+          <ul>
+            ${SITES[nem].map(([k, l]) => `<li><b>${l}:</b> ${SITE_HELP[k]}</li>`).join("")}
+          </ul>
+          <p>Mindig a test jobb oldalán, állva, ellazult izommal mérj. A redőt hüvelyk- és mutatóujjal emeld el, a kalipert kb. 1 cm-rel mellette tedd fel, és 1–2 mp után olvass le. Helyenként 2–3 mérés átlagát írd be. Lehetőleg mindig reggel, edzés előtt mérj, hogy összehasonlítható legyen.</p>
+          <p class="muted">Képlet: Jackson–Pollock 3 pontos (${nem === "no" ? "női" : "férfi"}) + Siri. Becslés, kb. ±3–4% pontosságú – a változás iránya megbízhatóbb, mint az abszolút érték.</p>
+          </div></details>`}
+      <button class="btn primary block" id="bSave" style="margin-top:14px">Mérés mentése</button>
+    </div>
+    ${all.length ? `
+    <div class="card">
+      <div class="seg" id="bRangeSeg" style="margin-top:0">${[["30", "1 hó"], ["90", "3 hó"], ["180", "6 hó"], ["365", "1 év"], ["all", "Mind"]].map(([v, l]) => `<button data-br="${v}" class="${bRange === v ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="stats">
+        ${card("kg", "Testsúly", "kg", null)}
+        ${card("bf", "Testzsír", "%", true)}
+        ${card("fat", "Zsírtömeg", "kg", true)}
+        ${card("lean", "Zsírmentes tömeg", "kg", false)}
+      </div>
+      <div class="seg" id="bMetricSeg">${Object.entries(metrics).map(([k, m]) => `<button data-bmt="${k}" class="${bMetric === k ? "on" : ""}">${m.label}</button>`).join("")}</div>
+      ${S.length ? chart(S, M) : `<p class="muted">Ehhez a nézethez ${M.need.includes("bf") || M.need.includes("fat") ? "testsúly és testzsír %" : "testsúly"} kell ebben az időszakban.</p>`}
+      ${S.length ? `<div class="legend"><span><i style="background:var(--chart1)"></i>${M.la}</span>${M.b ? `<span><i style="background:var(--chart2)"></i>${M.lb}</span>` : ""}</div>` : ""}
+      <p class="muted" style="font-size:12px;margin:8px 0 0">A ⚠ jelű mérések a szokásos időponttól több mint 1 órával eltértek – ezeknél a kisebb kilengés lehet időzítés is. A zsírmentes tömeg (izom, csont, víz) mutatja, hogy a fogyás zsírból vagy izomból jön: ideális, ha a zsírtömeg csökken, a zsírmentes tömeg pedig marad vagy nő.</p>
+    </div>
+    <div class="card">
+      <h2>Mérések</h2>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Dátum</th><th>Súly</th><th>Zsír %</th><th>Zsírtömeg</th><th>Bőrredő (mm)</th><th></th></tr></thead>
+        <tbody>${all.slice().reverse().map((e, i, arr) => { const p = arr[i + 1]; return `<tr>
+          <td>${huDate(e.date)}${e.ido ? `<div style="font-size:12px;color:${offTime(e.ido) ? "var(--bad)" : "var(--muted)"}">${esc(e.ido)}${offTime(e.ido) ? " ⚠" : ""}</div>` : ""}</td>
+          <td><b>${e.kg != null ? fmt(e.kg) : "–"}</b>${p && e.kg != null && p.kg != null ? `<div style="font-size:12px">${deltaHtml(p.kg, e.kg, "", null)}</div>` : ""}</td>
+          <td>${e.bf != null ? fmt(r1(e.bf)) : "–"}${p && e.bf != null && p.bf != null ? `<div style="font-size:12px">${deltaHtml(p.bf, e.bf, "", true)}</div>` : ""}</td>
+          <td>${e.fat != null ? fmt(r1(e.fat)) + " kg" : "–"}</td>
+          <td class="muted" style="font-size:12px">${siteTxt(e)}</td>
+          <td><button class="del" data-bdel="${e.date}" title="Törlés">✕</button></td></tr>`; }).join("")}</tbody>
+      </table></div>
+    </div>` : `<div class="card muted">Még nincs mérés. Az első mentés után itt látod a változást grafikonon és táblázatban.</div>`}`;
+
+  el.querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { bProf.mode = b.dataset.bm; bProf.modeTouched = today(); store.set("ez_bprof", bProf); renderBody(); });
+  $("#bRendBtn").onclick = () => $("#bRend").classList.toggle("hidden");
+  $("#bIdo").onchange = e => { if (e.target.value) { bProf.ido = e.target.value; store.set("ez_bprof", bProf); renderBody(); } };
+  $("#bNap").onchange = e => { bProf.nap = +e.target.value; store.set("ez_bprof", bProf); renderBody(); };
+  el.querySelectorAll("[data-br]").forEach(b => b.onclick = () => { bRange = b.dataset.br; renderBody(); });
+  el.querySelectorAll("[data-bmt]").forEach(b => b.onclick = () => { bMetric = b.dataset.bmt; renderBody(); });
+  el.querySelectorAll("[data-bdel]").forEach(b => b.onclick = () => { if (confirm(`Törlöd a ${huDate(b.dataset.bdel)} mérést?`)) { body = body.filter(x => x.date !== b.dataset.bdel); saveBody(); renderBody(); } });
+  const calc = () => {
+    const kor = num($("#bKor").value), v = SITES[nem].map((_, i) => num($("#bS" + i).value));
+    if (kor == null || v.some(x => x == null)) { $("#bCalc").textContent = "Add meg az életkort és a 3 bőrredőt."; return null; }
+    const sum = v[0] + v[1] + v[2]; const bf = jp3(sum, kor, nem);
+    $("#bCalc").innerHTML = `Bőrredők összege: ${fmt(r1(sum))} mm → becsült testzsír: <b>${fmt(r1(bf))} %</b>`;
+    const out = { bf: r1(bf), kor, nem }; SITES[nem].forEach(([k], i) => out[k] = v[i]); return out;
+  };
+  if (mode === "jp3") {
+    el.querySelectorAll(".jp, #bKor").forEach(i => i.oninput = calc);
+    el.querySelectorAll("[data-nem]").forEach(b => b.onclick = () => { bProf.nem = b.dataset.nem; store.set("ez_bprof", bProf); renderBody(); });
+  }
+  $("#bSave").onclick = () => {
+    const date = $("#bDate").value || today(); const kg = num($("#bKg").value);
+    let rec = { date, kg, bf: null, ido: date === today() ? nowHM() : null };
+    if (mode === "pct") rec.bf = num($("#bBf").value);
+    else { const r = calc(); if (r) { rec = { ...rec, ...r }; bProf.kor = r.kor; store.set("ez_bprof", bProf); } else if ([0, 1, 2].some(i => $("#bS" + i).value)) return flash("Mind a 3 bőrredőt és az életkort add meg."); }
+    if (rec.kg == null && rec.bf == null) return flash("Írd be legalább a testsúlyt vagy a testzsírt.");
+    if (rec.bf != null && (rec.bf < 2 || rec.bf > 60)) return flash("A testzsír % értéke furcsa, ellenőrizd.");
+    const old = body.find(x => x.date === date);
+    body = body.filter(x => x.date !== date);
+    body.push(old ? { ...old, ...Object.fromEntries(Object.entries(rec).filter(([, v]) => v != null)) } : rec);
+    saveBody();
+    flash(rec.ido && offTime(rec.ido) ? `Mentve, de ${rec.ido}-kor – a szokásos időpontod ${bProf.ido}. Legközelebb próbálj akkor mérni.` : `Mérés mentve (${huDate(date)}).`, 5000);
+    renderBody();
+  };
 }
 
 /* ================= Beállítások ================= */
 function renderSettings() {
   $("#planinfo").innerHTML = plan ? `${plan.length} gyakorlat, ${days().length} edzésnap (${days().map(esc).join(", ")})<br>Forrás: ${esc(planMeta.src || "–")} · ${esc(planMeta.at || "")}` : "Nincs betöltve.";
   const dates = [...new Set(log.map(e => e.date))];
-  $("#loginfo").textContent = `${log.length} mentett gyakorlat, ${dates.length} edzésnapon.`;
+  $("#loginfo").textContent = `${log.length} mentett gyakorlat, ${dates.length} edzésnapon · ${body.length} testmérés.`;
   const th = store.get("ez_theme", "");
   document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.th === th));
 }
@@ -851,24 +1027,45 @@ async function loadPlanFile(e) {
 }
 $("#planFile").onchange = loadPlanFile;
 $("#exportBtn").onclick = () => {
-  if (!log.length) return flash("Még nincs mit exportálni.");
+  if (!log.length && !body.length) return flash("Még nincs mit exportálni.");
   const sorted = log.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const rows = [["Dátum", "Nap", "Gyakorlat", "Sorozat", "Súly (kg)", "Ismétlés", "RIR", "Cél súly (kg)", "Cél ismétlés"]];
   sorted.forEach(e => e.sets.forEach((s, i) => rows.push([e.date, e.nap, e.gyakorlat, i + 1, s.kg ?? "", s.ism ?? "", s.rir ?? "", s.celKg ?? "", s.celIsm ?? ""])));
   const sum = [["Dátum", "Nap", "Gyakorlat", "Munkasúly (kg)", "Sorozatok", "Összes ismétlés", "Volumen (kg)"]];
   sorted.forEach(e => { const s = sessionStats(e); sum.push([e.date, e.nap, e.gyakorlat, s.kg, e.sets.map(x => `${fmt(x.kg)}×${x.ism}`).join(", "), s.totalReps, Math.round(s.volume)]); });
-  download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }]), `edzesnaplo_${today()}.xlsx`);
+  const bt = [["Dátum", "Időpont", "Testsúly (kg)", "Testzsír (%)", "Zsírtömeg (kg)", "Zsírmentes tömeg (kg)", "Nem", "Mellkas (mm)", "Has (mm)", "Tricepsz (mm)", "Csípő (mm)", "Comb (mm)", "Életkor"]];
+  body.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(bodyStats).forEach(e => bt.push([e.date, e.ido ?? "", e.kg ?? "", e.bf ?? "", e.fat != null ? r1(e.fat) : "", e.lean != null ? r1(e.lean) : "", e.comb != null ? (e.nem === "no" ? "nő" : "férfi") : "", e.mell ?? "", e.has ?? "", e.tric ?? "", e.csipo ?? "", e.comb ?? "", e.kor ?? ""]));
+  download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }, { name: "Testadatok", rows: bt, widths: [12, 9, 13, 12, 14, 20, 7, 12, 10, 12, 10, 10, 9] }]), `edzesnaplo_${today()}.xlsx`);
 };
 $("#importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const sheets = await readXlsx(await f.arrayBuffer());
-    const sh = sheets.find(s => /naplo/.test(norm(s.name))) || sheets[0];
-    const H = sh.rows[0].map(norm); const c = re => H.findIndex(h => re.test(h));
+    const toDate = d => { if (typeof d === "number") d = new Date(Math.round((d - 25569) * 86400000)).toISOString().slice(0, 10); return String(d).replace(/\./g, "-").replace(/-$/, "").trim(); };
+    let bodyAdded = 0;
+    const bsh = sheets.find(s => /testadat/.test(norm(s.name)));
+    if (bsh && bsh.rows[0]) {
+      const BH = bsh.rows[0].map(norm); const bc = re => BH.findIndex(h => re.test(h));
+      const BC = { d: bc(/datum/), t: bc(/idopont/), kg: bc(/testsuly/), bf: bc(/testzsir/), m: bc(/mellkas/), h: bc(/^has/), tr: bc(/tricepsz/), cs: bc(/^csipo/), c: bc(/^comb/), k: bc(/eletkor/), n: bc(/^nem$/) };
+      for (const r of bsh.rows.slice(1)) {
+        if (!r || r[BC.d] == null || r[BC.d] === "") continue;
+        let ido = BC.t >= 0 ? r[BC.t] : null; if (typeof ido === "number") { const m = Math.round(ido * 1440); ido = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+        const rec = { date: toDate(r[BC.d]), kg: num(r[BC.kg]), bf: num(r[BC.bf]), ido: ido ? String(ido).slice(0, 5) : null };
+        const g = i => i >= 0 ? num(r[i]) : null;
+        if (g(BC.c) != null) {
+          const no = BC.n >= 0 ? /^n[oő]/i.test(String(r[BC.n] ?? "")) : g(BC.tr) != null;
+          Object.assign(rec, { nem: no ? "no" : "ferfi", comb: g(BC.c), kor: g(BC.k) }, no ? { tric: g(BC.tr), csipo: g(BC.cs) } : { mell: g(BC.m), has: g(BC.h) });
+        }
+        body = body.filter(x => x.date !== rec.date); body.push(rec); bodyAdded++;
+      }
+      saveBody();
+    }
+    const sh = sheets.find(s => /naplo/.test(norm(s.name))) || (bsh ? null : sheets[0]);
+    const H = sh && sh.rows[0] ? sh.rows[0].map(norm) : []; const c = re => H.findIndex(h => re.test(h));
     const C = { d: c(/datum/), n: c(/^nap/), g: c(/gyakorlat/), kg: c(/^suly/), i: c(/^ismetl/), r: c(/^rir/), ck: c(/cel suly/), ci: c(/cel ism/) };
-    if (C.d < 0 || C.g < 0) throw new Error("Ez nem az exportált naplófájl");
+    if ((C.d < 0 || C.g < 0) && !bsh) throw new Error("Ez nem az exportált naplófájl");
     const map = new Map();
-    for (const r of sh.rows.slice(1)) {
+    for (const r of (C.d >= 0 && C.g >= 0 ? sh.rows.slice(1) : [])) {
       if (!r || !r[C.g]) continue;
       let d = r[C.d]; if (typeof d === "number") d = new Date(Math.round((d - 25569) * 86400000)).toISOString().slice(0, 10);
       d = String(d).replace(/\./g, "-").replace(/-$/, "").trim();
@@ -881,7 +1078,7 @@ $("#importFile").onchange = async e => {
       const i = log.findIndex(x => x.date === e.date && x.nap === e.nap && key(x.gyakorlat) === key(e.gyakorlat));
       if (i >= 0) log[i] = e; else { log.push(e); added++; }
     }
-    saveLog(); flash(`Visszatöltve: ${map.size} gyakorlat (${added} új).`);
+    saveLog(); flash(`Visszatöltve: ${map.size} gyakorlat (${added} új)${bodyAdded ? `, ${bodyAdded} testmérés` : ""}.`);
   } catch (err) { flash("Hiba: " + err.message, 6000); }
   e.target.value = ""; renderSettings();
 };
