@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edzésnapló</title>
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f4f6; --card:#ffffff; --ink:#15171c; --muted:#6b7280; --line:#e2e5ea;
+  --accent:#e4572e; --accent-ink:#fff; --good:#1f9d55; --bad:#d23c3c; --soft:#fff1ec;
+  --chart1:#e4572e; --chart2:#2f6fd6; --input:#f7f8fa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101215; --card:#1a1d22; --ink:#eef0f3; --muted:#9aa1ad; --line:#2b3038;
+    --accent:#ff6a3d; --accent-ink:#111; --good:#3ecf7a; --bad:#ff6464; --soft:#2a1d18;
+    --chart1:#ff7a50; --chart2:#6ea2ff; --input:#14171b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101215; --card:#1a1d22; --ink:#eef0f3; --muted:#9aa1ad; --line:#2b3038;
+  --accent:#ff6a3d; --accent-ink:#111; --good:#3ecf7a; --bad:#ff6464; --soft:#2a1d18;
+  --chart1:#ff7a50; --chart2:#6ea2ff; --input:#14171b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:32px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 10px 0;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;padding:10px 3px;font:600 13px system-ui;letter-spacing:-.01em;color:var(--muted);cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--accent)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.daycard{display:flex;align-items:center;justify-content:space-between;cursor:pointer;width:100%;text-align:left;color:var(--ink);font:inherit}
+.daycard b{font-size:20px}
+.muted{color:var(--muted);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 14px;font:600 15px system-ui;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.block{width:100%}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{border-color:var(--accent);background:var(--soft)}
+.chip.done::before{content:"✓ ";color:var(--good);font-weight:700}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.pill{background:var(--input);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}
+.exname{font-size:22px;font-weight:700;margin:2px 0}
+.goal{background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.goal .up{color:var(--good);font-weight:700}
+table.sets{width:100%;border-collapse:collapse;margin-top:6px}
+table.sets th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:4px 2px}
+table.sets td{padding:6px 2px;border-top:1px solid var(--line);vertical-align:middle}
+.setno{font-weight:700;width:26px}
+.tgt{font-size:15px;font-weight:600;white-space:nowrap}
+.prev{font-size:12px;color:var(--muted);white-space:nowrap}
+.inp{width:64px;padding:9px 6px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--ink);font:600 16px system-ui;text-align:center}
+.okbtn{width:42px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:18px;cursor:pointer}
+.okbtn.on{background:var(--good);border-color:var(--good);color:#fff}
+.hit{color:var(--good)} .miss{color:var(--bad)}
+.navrow{display:flex;gap:8px;margin-top:12px}
+.navrow .btn{flex:1}
+select,input[type=file]{font:inherit;color:var(--ink)}
+select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:8px 0}
+.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:9px 4px;font:600 13px system-ui;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:520px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--input);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat .v{font-size:20px;font-weight:700}
+.stat .l{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font:11px system-ui}
+.chart{max-height:320px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--muted);padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.click{cursor:pointer}
+.scroll{overflow-x:auto}
+.del{background:none;border:0;color:var(--bad);cursor:pointer;font-size:16px}
+.msg{padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px;margin-bottom:12px}
+.hidden{display:none!important}
+h2{font-size:17px;margin:0 0 8px}
+.restrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.restrow:first-of-type{border-top:0}
+.rn{min-width:0;flex:1}
+.rc{display:flex;gap:4px;align-items:center;flex:none}
+.inp{width:58px}
+.help p,.help li{font-size:15px;line-height:1.5}
+.help h3{font-size:15px;margin:14px 0 4px}
+.help ul{padding-left:20px;margin:4px 0}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px!important;background:var(--input);border-radius:8px;padding:8px 10px}
+.form label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.form input.f{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);font:16px system-ui}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:1px 6px;margin-left:6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <h1>Edzés<span>napló</span></h1>
+  <nav>
+    <button data-tab="edzes" class="on">Edzés</button>
+    <button data-tab="haladas">Előrehaladás</button>
+    <button data-tab="piheno">Pihenő</button>
+    <button data-tab="modosit">Módosítás</button>
+    <button data-tab="beall">Beállítások</button>
+  </nav>
+</header>
+
+<main>
+  <div id="status" class="msg hidden"></div>
+
+  <!-- EDZÉS: napválasztó -->
+  <section id="v-home"></section>
+
+  <!-- EDZÉS: gyakorlat -->
+  <section id="v-workout" class="hidden"></section>
+
+  <!-- ELŐREHALADÁS -->
+  <section id="v-haladas" class="hidden"></section>
+
+  <!-- MAGYARÁZAT -->
+  <section id="v-sugo" class="hidden">
+    <button class="btn small" id="sugoBack" style="margin-bottom:10px">‹ Vissza</button>
+    <div class="card help">
+      <h2>Mi az a RIR?</h2>
+      <p>RIR = <b>Reps In Reserve</b>, magyarul „tartalék ismétlés”. Azt mutatja meg, hogy egy sorozat befejezésekor körülbelül hány szabályos ismétlés maradt még benned.</p>
+      <p><b>RIR 3:</b> még kb. 3 szabályos ismétlés menne – könnyebb sorozat.<br>
+      <b>RIR 2:</b> még kb. 2 szabályos ismétlés menne.<br>
+      <b>RIR 1:</b> még kb. 1 menne – az utolsó ismétlés már lassul, nehéz.<br>
+      <b>RIR 0:</b> nem menne több szabályos ismétlés – bukásközeli/bukás.</p>
+      <h3>Hogyan becsüld meg?</h3>
+      <ul>
+        <li>Figyeld az utolsó 1–2 ismétlés sebességét: ha érezhetően lelassul, de a technika még tiszta, valószínűleg RIR 1–2 körül vagy.</li>
+        <li>„Szabályos” ismétlés: teljes mozgástartomány, lendítés és csalás nélkül.</li>
+        <li>Az elején gyakran alábecsüljük a tartalékot. Időnként egy utolsó sorozatnál menj el a technikai határig, és nézd meg, mennyi maradt valójában.</li>
+        <li>Nagy gyakorlatoknál (fekvenyomás, lehúzás, lábtoló) inkább RIR 2; kis izolációs gyakorlatoknál (oldalemelés, bicepsz, vádli) mehetsz RIR 1-ig.</li>
+      </ul>
+    </div>
+    <div class="card help">
+      <h2>Progresszió – mikor emelj súlyt?</h2>
+      <p>A terv „dupla progressziót” használ: először az ismétlésszámot növeled a tartományon belül, és csak utána a súlyt.</p>
+      <p><b>Szabály:</b> csak akkor növeld a súlyt, ha a felső ismétlésszám minden sorozatban megvan az előírt RIR mellett.</p>
+      <h3>Példák</h3>
+      <p class="mono">4 × 5–8, RIR 2:<br>5-5-5-5 → 8-5-5-5 → 8-8-5-5 → 8-8-8-5 → 8-8-8-8 → súlynövelés</p>
+      <p class="mono">3 × 8–12, RIR 2:<br>8-8-8 → 12-8-8 → 12-12-8 → 12-12-12 → súlynövelés</p>
+      <p><b>RIR 1–2-es gyakorlatoknál</b> a felső ismétlésszám minden sorozatban legalább RIR 1 mellett legyen meg. Ha a célszám csak RIR 0-val sikerül, maradj még ugyanazon a súlyon.</p>
+      <h3>Mennyivel emelj?</h3>
+      <ul>
+        <li>Nagy gyakorlatok (fekvenyomás, lehúzás, evezés): 2,5 kg; lábtolónál 5–10 kg.</li>
+        <li>Kis gyakorlatok, kézisúlyzó: a legkisebb lépés, amit a gép vagy a súlyzó enged (1–2 kg vagy egy lap).</li>
+        <li>Emelés után az ismétlés visszaesik a tartomány aljára – ez normális, onnan építed újra.</li>
+      </ul>
+      <h3>Ha elakadsz</h3>
+      <p>Ha 2–3 edzésen át sem nő az ismétlésszám ugyanazon a súlyon, nézd meg az alvást, az étkezést és a pihenőt. Ha ezek rendben vannak, egy hétig vegyél vissza kb. 10%-ot a súlyból, majd építkezz újra.</p>
+      <h3>Az appban</h3>
+      <p>Ha legutóbb minden sorozatban megvolt a felső ismétlésszám, zöld felirat jelzi, hogy emelj súlyt. A súlyt ilyenkor te írod át – vagy ha az Excel „Progresszió (kg)” oszlopába beírsz egy értéket, magától hozzáadja.</p>
+    </div>
+  </section>
+
+  <!-- MÓDOSÍTÁS -->
+  <section id="v-modosit" class="hidden"></section>
+
+  <!-- PIHENŐ -->
+  <section id="v-piheno" class="hidden"></section>
+
+  <!-- BEÁLLÍTÁSOK -->
+  <section id="v-beall" class="hidden">
+    <div class="card">
+      <h2>Edzésterv</h2>
+      <p class="muted" id="planinfo">–</p>
+      <p class="muted">Bármilyen Excel jó, amiben van <b>Gyakorlat</b>, <b>Sorozat</b> és <b>Ismétlés</b> oszlop. A <b>Nap</b>, <b>Kezdő súly</b>, <b>Pihenő</b>, <b>Progresszió</b> és <b>Megjegyzés</b> oszlop opcionális – ha nincs súly, az első mentésed lesz a kiindulás.</p>
+      <div class="row">
+        <button class="btn" id="reloadPlan">Vissza a saját alap tervemre</button>
+        <label class="btn primary">Másik edzésterv betöltése<input type="file" id="planFile" accept=".xlsx" hidden></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Napló mentése, visszatöltése</h2>
+      <p class="muted">A mentett edzések ezen a telefonon, a böngészőben tárolódnak. Időnként exportáld Excelbe, így megmaradnak telefoncsere vagy böngészőtörlés után is, és visszatölthetők.</p>
+      <div class="row">
+        <button class="btn primary" id="exportBtn">Napló exportálása Excelbe</button>
+        <label class="btn">Napló visszatöltése Excelből<input type="file" id="importFile" accept=".xlsx" hidden></label>
+      </div>
+      <p class="muted" id="loginfo"></p>
+    </div>
+    <div class="card">
+      <h2>Megjelenés</h2>
+      <div class="seg" id="themeSeg">
+        <button data-th="">Automatikus</button><button data-th="light">Világos</button><button data-th="dark">Sötét</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Törlés</h2>
+      <button class="btn" id="clearLog" style="color:var(--bad)">Teljes napló törlése</button>
+    </div>
+  </section>
+</main>
+
+
+
+<script>
+"use strict";
+/* ================= Segédfüggvények ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n == null || n === "" || isNaN(n)) ? "–" : String(Math.round(n * 100) / 100).replace(".", ",");
+const num = v => { if (v == null || v === "") return null; const n = parseFloat(String(v).replace(",", ".").replace(/[^\d.\-]/g, "")); return isNaN(n) ? null : n; };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const huDate = s => { if (!s) return ""; const [y, m, d] = s.split("-"); return `${y}.${m}.${d}.`; };
+const store = {
+  get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { flash("Nem sikerült menteni a böngészőbe!"); } }
+};
+function flash(t, ms = 3500) { const el = $("#status"); el.textContent = t; el.classList.remove("hidden"); clearTimeout(flash._t); flash._t = setTimeout(() => el.classList.add("hidden"), ms); }
+
+/* ================= Minimális XLSX olvasó/író (külső könyvtár nélkül) ================= */
+async function inflateRaw(u8) {
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("Nem érvényes xlsx fájl");
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const files = {}; const td = new TextDecoder();
+  for (let i = 0; i < count; i++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    const name = td.decode(u8.subarray(p + 46, p + 46 + nlen));
+    const lnlen = dv.getUint16(off + 26, true), lxlen = dv.getUint16(off + 28, true);
+    const data = u8.subarray(off + 30 + lnlen + lxlen, off + 30 + lnlen + lxlen + csize);
+    files[name] = { method, data };
+    p += 46 + nlen + xlen + clen;
+  }
+  return {
+    async text(name) {
+      const f = files[name] || files[Object.keys(files).find(k => k.toLowerCase() === name.toLowerCase())];
+      if (!f) return null;
+      const raw = f.method === 8 ? await inflateRaw(f.data) : f.data;
+      return new TextDecoder().decode(raw);
+    }
+  };
+}
+const xml = s => new DOMParser().parseFromString(s, "application/xml");
+const tags = (node, name) => Array.from(node.getElementsByTagNameNS("*", name));
+function colIdx(ref) { const m = /^([A-Z]+)/.exec(ref); let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
+/* Visszaadja: [{name, rows:[[...]]}] */
+async function readXlsx(buf) {
+  const z = await unzip(buf);
+  const ss = [];
+  const sst = await z.text("xl/sharedStrings.xml");
+  if (sst) for (const si of tags(xml(sst), "si")) ss.push(tags(si, "t").map(t => t.textContent).join(""));
+  const wb = xml(await z.text("xl/workbook.xml"));
+  const relsTxt = await z.text("xl/_rels/workbook.xml.rels");
+  const rels = {};
+  if (relsTxt) for (const r of tags(xml(relsTxt), "Relationship")) rels[r.getAttribute("Id")] = r.getAttribute("Target");
+  const sheets = [];
+  for (const sh of tags(wb, "sheet")) {
+    const rid = sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || sh.getAttribute("r:id");
+    let target = rels[rid] || "worksheets/sheet1.xml";
+    target = target.replace(/^\/?xl\//, "").replace(/^\//, "");
+    const txt = await z.text("xl/" + target);
+    if (!txt) continue;
+    const rows = [];
+    for (const r of tags(xml(txt), "row")) {
+      const ri = parseInt(r.getAttribute("r"), 10) - 1;
+      const row = [];
+      for (const c of tags(r, "c")) {
+        const ref = c.getAttribute("r"); const t = c.getAttribute("t");
+        const ci = ref ? colIdx(ref) : row.length;
+        const v = tags(c, "v")[0]; let val = null;
+        if (t === "s") val = v ? ss[parseInt(v.textContent, 10)] : "";
+        else if (t === "inlineStr") val = tags(c, "t").map(x => x.textContent).join("");
+        else if (t === "str" || t === "e") val = v ? v.textContent : "";
+        else if (t === "b") val = v ? v.textContent === "1" : null;
+        else if (v) { const n = Number(v.textContent); val = isNaN(n) ? v.textContent : n; }
+        row[ci] = val;
+      }
+      rows[isNaN(ri) ? rows.length : ri] = row;
+    }
+    sheets.push({ name: sh.getAttribute("name"), rows: Array.from(rows, r => r || []) });
+  }
+  return sheets;
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xffffffff; for (const b of u8) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) { // files: [{name, text}]
+  const te = new TextEncoder(); const parts = []; const central = []; let off = 0;
+  for (const f of files) {
+    const name = te.encode(f.name), data = te.encode(f.text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function writeXlsx(sheets) { // [{name, rows, widths}]
+  const x = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  const col = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const files = [];
+  files.push({ name: "[Content_Types].xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` });
+  files.push({ name: "_rels/.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` });
+  files.push({ name: "xl/workbook.xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${x(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` });
+  files.push({ name: "xl/_rels/workbook.xml.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` });
+  files.push({ name: "xl/styles.xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` });
+  sheets.forEach((s, si) => {
+    const cols = s.widths ? `<cols>${s.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
+    const body = s.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+      if (v == null || v === "") return ""; const ref = col(ci) + (ri + 1); const st = ri === 0 ? ' s="1"' : "";
+      return typeof v === "number" ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    }).join("")}</row>`).join("");
+    files.push({ name: `xl/worksheets/sheet${si + 1}.xml`, text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>` });
+  });
+  return zip(files);
+}
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+/* ================= Edzésterv értelmezése ================= */
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+function parseReps(v) {
+  const m = String(v ?? "").match(/\d+/g);
+  if (!m) return { min: null, max: null, text: "" };
+  const a = +m[0], b = m[1] ? +m[1] : a;
+  return { min: Math.min(a, b), max: Math.max(a, b), text: a === b ? String(a) : `${Math.min(a, b)}–${Math.max(a, b)}` };
+}
+function parseRest(v) { // másodpercben; tartománynál ("2,5-3 perc", "60-90 mp") a felső érték
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return Math.round(v < 1 ? v * 86400 : v * 60); // Excel időformátum vagy perc
+  const s = norm(v);
+  const mm = s.match(/(\d+):(\d{1,2})/); if (mm) return +mm[1] * 60 + +mm[2];
+  const nums = (s.match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(",", ".")));
+  if (!nums.length) return 0;
+  const n = nums[nums.length - 1];
+  if (/mp|sec|masodperc|\d\s*s\b/.test(s)) return Math.round(n);
+  return Math.round(n * 60);
+}
+function parseRir(v) { const m = String(v ?? "").match(/\d+/g); if (!m) return { min: null, text: "" }; return { min: Math.min(...m.map(Number)), text: String(v).replace(/\s+/g, "") }; }
+function parsePlan(sheets) {
+  const sheet = sheets.find(s => /edzes|terv|plan/.test(norm(s.name))) || sheets[0];
+  if (!sheet) throw new Error("Üres Excel");
+  const rows = sheet.rows;
+  const hi = rows.findIndex(r => r && r.some(c => /gyakorlat/.test(norm(c))));
+  if (hi < 0) throw new Error("Nem találom a „Gyakorlat” fejlécet az Excelben");
+  const H = rows[hi].map(norm);
+  const find = (re, not) => H.findIndex(h => re.test(h) && !(not && not.test(h)));
+  const C = {
+    nap: find(/^nap|edzesnap|^nap neve/), gy: find(/gyakorlat/), sor: find(/sorozat|szett/),
+    ism: find(/ismetl|^ism|\bism\b/), rir: find(/rir/), suly: find(/suly|kg/, /progr/), pih: find(/pihen/), prog: find(/progr/), megj: find(/megj/)
+  };
+  const plan = []; let lastNap = "";
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const gy = String(r[C.gy] ?? "").trim();
+    const napRaw = C.nap >= 0 ? String(r[C.nap] ?? "").trim() : "";
+    if (napRaw) lastNap = napRaw;
+    if (!gy) continue;
+    let sorVal = C.sor >= 0 ? r[C.sor] : 3, ismVal = C.ism >= 0 ? r[C.ism] : "";
+    if (C.sor >= 0 && C.sor === C.ism) { // pl. "4 x 5-8"
+      const m = /(\d+)\s*[x×*]\s*(.+)/i.exec(String(r[C.sor] ?? ""));
+      if (m) { sorVal = +m[1]; ismVal = m[2]; } else { sorVal = 3; }
+    }
+    const reps = parseReps(ismVal);
+    const rir = parseRir(C.rir >= 0 ? r[C.rir] : "");
+    const pihRaw = C.pih >= 0 ? r[C.pih] : "";
+    plan.push({
+      nap: lastNap || "Edzés", gyakorlat: gy,
+      sorozat: Math.max(1, Math.round(num(sorVal) || 3)),
+      rirMin: rir.min, rirText: rir.text,
+      pihenoText: typeof pihRaw === "number" ? "" : String(pihRaw ?? "").trim(),
+      ismMin: reps.min, ismMax: reps.max, ismText: reps.text,
+      suly: num(C.suly >= 0 ? r[C.suly] : null),
+      piheno: parseRest(C.pih >= 0 ? r[C.pih] : ""),
+      prog: num(C.prog >= 0 ? r[C.prog] : null) ?? 0,
+      megj: C.megj >= 0 ? String(r[C.megj] ?? "").trim() : ""
+    });
+  }
+  if (!plan.length) throw new Error("Nincs gyakorlat az Excelben");
+  return plan;
+}
+
+/* ================= Állapot ================= */
+let plan = store.get("ez_plan", null);
+let planMeta = store.get("ez_planmeta", {});
+let log = store.get("ez_log", []);  // [{id,date,nap,gyakorlat,sets:[{kg,ism,celKg,celIsm}]}]
+let draft = store.get("ez_draft", null); // {nap,date,idx,ex:{[gyak]:[{kg,ism,done}]}}
+let restOv = store.get("ez_rest", {}); // {gyakorlatkulcs: mp}
+const saveLog = () => store.set("ez_log", log);
+const saveDraft = () => store.set("ez_draft", draft);
+let custom = store.get("ez_custom", []); // csak ezen az eszközön hozzáadott gyakorlatok
+const fullPlan = () => (plan || []).concat(custom);
+const days = () => [...new Set(fullPlan().map(p => p.nap))];
+const exOf = nap => fullPlan().filter(p => p.nap === nap);
+const key = s => norm(s);
+const restOf = ex => restOv[key(ex.gyakorlat)] ?? ex.piheno;
+
+async function loadPlanFromServer(silent, force) {
+  if (!force && plan && planMeta.local) return; // telefonról betöltött terv az aktív
+  try {
+    const res = await fetch("edzesterv.xlsx?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    plan = parsePlan(await readXlsx(await res.arrayBuffer()));
+    planMeta = { src: "Saját alap terv (edzesterv.xlsx)", local: false, at: new Date().toLocaleString("hu-HU") };
+    store.set("ez_plan", plan); store.set("ez_planmeta", planMeta);
+    if (!silent) flash("Edzésterv frissítve.");
+  } catch (e) {
+    if (!plan) flash("Nem sikerült betölteni az edzesterv.xlsx-et (" + e.message + "). Töltsd be a Beállításokban.", 8000);
+    else if (!silent) flash("Nem sikerült frissíteni, a korábban betöltött tervet használom.");
+  }
+}
+
+/* ================= Cél számítása ================= */
+function history(gyak, beforeDate) {
+  return log.filter(e => key(e.gyakorlat) === key(gyak) && (!beforeDate || e.date < beforeDate)).sort((a, b) => a.date < b.date ? -1 : 1);
+}
+function workKg(e) { const k = e.sets.map(s => s.kg).filter(v => v != null); return k.length ? Math.max(...k) : null; }
+function targetFor(ex, date) {
+  const h = history(ex.gyakorlat, date); const last = h[h.length - 1] || null;
+  const lk = last ? workKg(last) : null;
+  if (lk == null) { const kg = ex.suly ?? null; return { kg, up: false, ready: false, last, set: () => ({ kg, ism: ex.ismMin }) }; }
+  const need = ex.ismMax ?? ex.ismMin;
+  const okRir = () => true;
+  const good = last.sets.filter(x => x.kg != null && x.kg >= lk && x.ism != null && need != null && x.ism >= need && okRir(x)).length;
+  const ready = need != null && good >= ex.sorozat;
+  const up = ready && ex.prog > 0;
+  const kg = up ? Math.round((lk + ex.prog) * 100) / 100 : lk;
+  const set = i => {
+    if (up) return { kg, ism: ex.ismMin };
+    const p = last.sets[i] || last.sets[last.sets.length - 1];
+    return { kg: p && p.kg != null ? p.kg : lk, ism: p && p.ism != null ? p.ism : ex.ismMin };
+  };
+  return { kg, up, ready, last, set };
+}
+
+/* ================= Nézetek ================= */
+let tab = "edzes";
+function show() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  $("#v-home").classList.toggle("hidden", !(tab === "edzes" && !draft));
+  $("#v-workout").classList.toggle("hidden", !(tab === "edzes" && draft));
+  $("#v-haladas").classList.toggle("hidden", tab !== "haladas");
+  $("#v-beall").classList.toggle("hidden", tab !== "beall");
+  $("#v-piheno").classList.toggle("hidden", tab !== "piheno");
+  $("#v-sugo").classList.toggle("hidden", tab !== "sugo");
+  $("#v-modosit").classList.toggle("hidden", tab !== "modosit");
+  if (tab === "modosit") renderEdit();
+  if (tab === "sugo") $("#sugoBack").onclick = () => { tab = "edzes"; show(); };
+  if (tab === "piheno") renderRest();
+  if (tab === "edzes") draft ? renderWorkout() : renderHome();
+  if (tab === "haladas") renderProgress();
+  if (tab === "beall") renderSettings();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b.dataset.tab; show(); });
+
+function renderHome() {
+  const el = $("#v-home");
+  if (!fullPlan().length) { el.innerHTML = `<div class="card"><h2>Nincs még edzésterv</h2><p class="muted">Tedd az <b>edzesterv.xlsx</b> fájlt az oldal mellé a GitHubon, vagy töltsd be a telefonodról.</p><label class="btn primary">Edzésterv betöltése<input type="file" accept=".xlsx" hidden id="planFile3"></label></div>`; $("#planFile3").onchange = loadPlanFile; return; }
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="muted">Terv: ${esc(planMeta.src || "–")}</span><label class="btn small">Másik terv<input type="file" accept=".xlsx" hidden id="planFile2"></label></div><p class="muted" style="margin:0 0 10px">Melyik napot edzed ma?</p>` + days().map(d => {
+    const exs = exOf(d); const last = log.filter(e => e.nap === d).map(e => e.date).sort().pop();
+    return `<button class="card daycard" data-day="${esc(d)}"><div><b>${esc(d)}</b><div class="muted">${exs.length} gyakorlat${last ? " · legutóbb: " + huDate(last) : ""}</div></div><span style="font-size:24px;color:var(--accent)">›</span></button>`;
+  }).join("");
+  el.insertAdjacentHTML("beforeend", `<button class="btn block" id="helpBtn" style="margin-top:4px">RIR és progresszió magyarázat</button>`);
+  el.querySelectorAll("[data-day]").forEach(b => b.onclick = () => startDay(b.dataset.day));
+  $("#planFile2").onchange = loadPlanFile;
+  $("#helpBtn").onclick = () => { tab = "sugo"; show(); };
+}
+function startDay(nap) {
+  const d = today();
+  draft = { nap, date: d, idx: 0, ex: {} };
+  for (const ex of exOf(nap)) {
+    const saved = log.find(e => e.date === d && e.nap === nap && key(e.gyakorlat) === key(ex.gyakorlat));
+    if (saved) draft.ex[ex.gyakorlat] = saved.sets.map(s => ({ kg: s.kg, ism: s.ism, rir: s.rir ?? null, done: true }));
+  }
+  saveDraft(); wake(true); show();
+}
+
+function setsOf(ex) {
+  if (!draft.ex[ex.gyakorlat]) draft.ex[ex.gyakorlat] = Array.from({ length: ex.sorozat }, () => ({ kg: null, ism: null, rir: null, done: false }));
+  return draft.ex[ex.gyakorlat];
+}
+function isSaved(ex) { return log.some(e => e.date === draft.date && e.nap === draft.nap && key(e.gyakorlat) === key(ex.gyakorlat)); }
+
+function renderWorkout() {
+  const exs = exOf(draft.nap);
+  if (!exs.length) { draft = null; saveDraft(); return show(); }
+  draft.idx = Math.min(draft.idx, exs.length - 1);
+  const ex = exs[draft.idx]; const t = targetFor(ex, draft.date); const sets = setsOf(ex);
+  const repTxt = ex.ismText || "–";
+  const rest = restOf(ex);
+  const lastTxt = t.last ? t.last.sets.map(x => `${fmt(x.kg)}×${x.ism ?? "–"}${""}`).join(", ") : "";
+  const el = $("#v-workout");
+  el.innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <div><b style="font-size:18px">${esc(draft.nap)}</b> <span class="muted">· ${huDate(draft.date)}</span></div>
+      <span class="muted">${draft.idx + 1} / ${exs.length}</span>
+    </div>
+    <div class="chips">${exs.map((e, i) => `<button class="chip ${i === draft.idx ? "on" : ""} ${isSaved(e) ? "done" : ""}" data-i="${i}">${esc(e.gyakorlat)}</button>`).join("")}</div>
+    <div class="card">
+      <div class="exname">${esc(ex.gyakorlat)}${ex.custom ? '<span class="tag">saját</span>' : ""}</div>
+      <div class="pills">
+        <span class="pill">${ex.sorozat} × ${esc(repTxt)}</span>
+        <span class="pill">Pihenő: ${restTxt(rest)}</span>
+        ${ex.prog ? `<span class="pill">+${fmt(ex.prog)} kg</span>` : ""}
+      </div>
+      ${ex.megj ? `<div class="muted" style="margin-top:4px">${esc(ex.megj)}</div>` : ""}
+      <div class="goal">
+        ${t.last ? `<div>Legutóbb (${huDate(t.last.date)}): <b>${lastTxt}</b></div>` : `<div><b>Első alkalom</b> – írd be, milyen súllyal csinálod, mentés után ebből számol tovább.</div>`}
+        ${t.up ? `<div class="up">↑ Minden sorozatban megvolt a ${ex.ismMax} ismétlés – ma +${fmt(ex.prog)} kg!</div>` : t.ready ? `<div class="up">↑ Minden sorozatban megvolt a ${ex.ismMax} ismétlés – emelj súlyt!</div>` : ""}
+      </div>
+      <table class="sets">
+        <thead><tr><th></th><th>${t.last ? "Múltkor" : "Cél"}</th><th>kg</th><th>ism.</th><th></th></tr></thead>
+        <tbody>${sets.map((s, i) => {
+          const g = t.set(i);
+          const hit = s.done && s.ism != null && ex.ismMin != null ? (s.ism >= (ex.ismMax ?? ex.ismMin) ? "hit" : s.ism < ex.ismMin ? "miss" : "") : "";
+          return `<tr>
+            <td class="setno">${i + 1}.</td>
+            <td><div class="tgt">${g.kg == null ? "?" : fmt(g.kg)} × ${g.ism ?? repTxt}</div></td>
+            <td><input class="inp" inputmode="decimal" data-k="kg" data-i="${i}" placeholder="${g.kg == null ? "kg" : fmt(g.kg)}" value="${s.kg == null ? "" : fmt(s.kg)}"></td>
+            <td><input class="inp ${hit}" inputmode="numeric" data-k="ism" data-i="${i}" placeholder="${g.ism ?? ""}" value="${s.ism ?? ""}"></td>
+            <td><button class="okbtn ${s.done ? "on" : ""}" data-ok="${i}" aria-label="Sorozat kész">✓</button></td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+      <div class="muted" style="font-size:12px;margin-top:6px">A szürke szám a múltkori érték – a ✓ ezt írja be, ha nem írsz mást.</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn small" id="addSet">+ sorozat</button>
+        ${sets.length > 1 ? `<button class="btn small" id="remSet">− sorozat</button>` : ""}
+      </div>
+      <button class="btn primary block" id="saveEx" style="margin-top:14px">${isSaved(ex) ? "Gyakorlat mentése újra" : "Gyakorlat mentése"}</button>
+    </div>
+    <div class="navrow">
+      <button class="btn" id="prevEx" ${draft.idx === 0 ? "disabled" : ""}>‹ Előző</button>
+      <button class="btn" id="nextEx" ${draft.idx === exs.length - 1 ? "disabled" : ""}>Következő ›</button>
+    </div>
+    <button class="btn block" id="finish" style="margin-top:12px">Edzés befejezése</button>`;
+
+  el.querySelectorAll(".chip").forEach(c => c.onclick = () => { draft.idx = +c.dataset.i; saveDraft(); renderWorkout(); });
+  el.querySelectorAll(".inp").forEach(inp => inp.oninput = () => {
+    const x = sets[+inp.dataset.i]; const n = num(inp.value);
+    x[inp.dataset.k] = inp.dataset.k === "kg" ? n : (n == null ? null : Math.round(n)); saveDraft();
+  });
+  el.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.ok, x = sets[i], g = t.set(i);
+    if (!x.done) {
+      if (x.kg == null) x.kg = g.kg ?? sets.slice(0, i).reverse().map(y => y.kg).find(v => v != null) ?? null;
+      if (x.kg == null) { flash("Írd be a súlyt ennél a sorozatnál."); return; }
+      if (x.ism == null) x.ism = g.ism;
+      if (x.ism == null) { flash("Írd be az ismétlésszámot."); return; }
+      x.done = true;
+    } else x.done = false;
+    saveDraft(); renderWorkout();
+  });
+  $("#addSet").onclick = () => { const l = sets[sets.length - 1]; sets.push({ kg: l ? l.kg : null, ism: null, rir: null, done: false }); saveDraft(); renderWorkout(); };
+  if ($("#remSet")) $("#remSet").onclick = () => { sets.pop(); saveDraft(); renderWorkout(); };
+  $("#saveEx").onclick = () => saveExercise(ex, t);
+  $("#prevEx").onclick = () => { draft.idx--; saveDraft(); renderWorkout(); window.scrollTo(0, 0); };
+  $("#nextEx").onclick = () => { draft.idx++; saveDraft(); renderWorkout(); window.scrollTo(0, 0); };
+  $("#finish").onclick = () => {
+    const unsaved = exs.filter(e => !isSaved(e) && (draft.ex[e.gyakorlat] || []).some(x => x.done || x.ism != null));
+    if (unsaved.length && !confirm(`Van el nem mentett gyakorlat (${unsaved.map(e => e.gyakorlat).join(", ")}). Kilépsz mentés nélkül?`)) return;
+    draft = null; saveDraft(); wake(false); flash("Szép munka! Az edzés lezárva."); show();
+  };
+}
+function restTxt(sec) { if (!sec) return "–"; const m = Math.floor(sec / 60), s = sec % 60; return s ? `${m}:${String(s).padStart(2, "0")} perc` : `${m} perc`; }
+const mmss = sec => Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+
+function saveExercise(ex, t) {
+  const sets = setsOf(ex);
+  const out = [];
+  sets.forEach((x, i) => {
+    if (!(x.done || x.ism != null || x.kg != null)) return;
+    const g = t.set(i);
+    const kg = x.kg ?? g.kg, ism = x.ism ?? (x.done ? g.ism : null);
+    if (ism == null) return;
+    out.push({ kg, ism, rir: x.rir ?? null, celKg: g.kg, celIsm: ex.ismText });
+  });
+  if (!out.length) { flash("Írd be legalább egy sorozat ismétlésszámát, vagy pipáld ki."); return; }
+  if (out.some(x => x.kg == null)) { flash("Minden sorozatnál add meg a súlyt (testsúlyos gyakorlatnál írj 0-t)."); return; }
+  sets.forEach((x, i) => { if (x.ism != null || x.kg != null) { x.done = true; if (x.kg == null) x.kg = t.set(i).kg; } });
+  log = log.filter(e => !(e.date === draft.date && e.nap === draft.nap && key(e.gyakorlat) === key(ex.gyakorlat)));
+  log.push({ id: Date.now() + Math.random().toString(36).slice(2, 6), date: draft.date, nap: draft.nap, gyakorlat: ex.gyakorlat, sets: out });
+  saveLog();
+  const exs = exOf(draft.nap);
+  flash(`Mentve: ${ex.gyakorlat}`);
+  if (draft.idx < exs.length - 1) draft.idx++;
+  saveDraft(); renderWorkout(); window.scrollTo(0, 0);
+}
+
+/* ================= Módosítás fül ================= */
+function renderEdit() {
+  const el = $("#v-modosit");
+  const ds = days();
+  el.innerHTML = `
+    <div class="card form">
+      <h2>Gyakorlat hozzáadása</h2>
+      <p class="muted" style="margin:0">Csak ezen a telefonon jelenik meg, a központi Excelt nem módosítja.</p>
+      <label>Nap</label>
+      <select id="fNap">${ds.map(d => `<option>${esc(d)}</option>`).join("")}<option value="__uj">+ Új nap…</option></select>
+      <input class="f hidden" id="fNapUj" placeholder="Új nap neve" style="margin-top:6px">
+      <label>Gyakorlat neve</label><input class="f" id="fNev" placeholder="pl. Tárogatás gépen">
+      <div class="grid2">
+        <div><label>Sorozat</label><input class="f" id="fSor" inputmode="numeric" placeholder="3"></div>
+        <div><label>Ismétlés</label><input class="f" id="fIsm" placeholder="8-12"></div>
+        <div><label>Súly (kg)</label><input class="f" id="fKg" inputmode="decimal" placeholder="opcionális"></div>
+        <div><label>Pihenő</label><input class="f" id="fPih" placeholder="pl. 2 perc / 90 mp"></div>
+      </div>
+      <button class="btn primary block" id="fAdd" style="margin-top:14px">Hozzáadás</button>
+    </div>
+    <div class="card">
+      <h2>Saját hozzáadott gyakorlatok</h2>
+      ${custom.length ? ds.filter(d => custom.some(c => c.nap === d)).map(d => `<div class="muted" style="margin-top:8px;font-weight:600">${esc(d)}</div>` + custom.filter(c => c.nap === d).map(c => `
+        <div class="restrow"><div class="rn"><div>${esc(c.gyakorlat)}</div><div class="muted" style="font-size:12px">${c.sorozat} × ${esc(c.ismText || "–")}${c.suly != null ? " · " + fmt(c.suly) + " kg" : ""}${c.piheno ? " · pihenő " + restTxt(c.piheno) : ""}</div></div>
+        <div class="rc"><button class="btn small" data-up="${c.id}" title="Feljebb">↑</button><button class="btn small" data-cdel="${c.id}" style="color:var(--bad)">Törlés</button></div></div>`).join("")).join("")
+        : `<p class="muted">Még nincs saját gyakorlat.</p>`}
+    </div>`;
+  $("#fNap").onchange = e => $("#fNapUj").classList.toggle("hidden", e.target.value !== "__uj");
+  $("#fAdd").onclick = () => {
+    const nap = $("#fNap").value === "__uj" ? $("#fNapUj").value.trim() : $("#fNap").value;
+    const nev = $("#fNev").value.trim();
+    if (!nap) return flash("Add meg a nap nevét.");
+    if (!nev) return flash("Add meg a gyakorlat nevét.");
+    if (exOf(nap).some(e => key(e.gyakorlat) === key(nev))) return flash("Ez a gyakorlat már szerepel ezen a napon.");
+    const reps = parseReps($("#fIsm").value);
+    if (reps.min == null) return flash("Add meg az ismétlést (pl. 10 vagy 8-12).");
+    const pihTxt = $("#fPih").value.trim();
+    custom.push({
+      id: "c" + Date.now(), custom: true, nap, gyakorlat: nev,
+      sorozat: Math.max(1, Math.round(num($("#fSor").value) || 3)),
+      ismMin: reps.min, ismMax: reps.max, ismText: reps.text,
+      suly: num($("#fKg").value), piheno: parseRest(pihTxt), pihenoText: pihTxt,
+      rirMin: null, rirText: "", prog: 0, megj: ""
+    });
+    store.set("ez_custom", custom);
+    flash(`Hozzáadva: ${nev} (${nap})`);
+    renderEdit();
+  };
+  el.querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => {
+    const c = custom.find(x => x.id === b.dataset.cdel);
+    if (!c || !confirm(`Törlöd: ${c.gyakorlat}? A korábban mentett eredményei megmaradnak.`)) return;
+    custom = custom.filter(x => x.id !== c.id); store.set("ez_custom", custom); renderEdit();
+  });
+  el.querySelectorAll("[data-up]").forEach(b => b.onclick = () => {
+    const i = custom.findIndex(x => x.id === b.dataset.up);
+    const j = custom.slice(0, i).map((x, k) => [x, k]).filter(([x]) => x.nap === custom[i].nap).pop();
+    if (j) { [custom[i], custom[j[1]]] = [custom[j[1]], custom[i]]; store.set("ez_custom", custom); renderEdit(); }
+  });
+}
+
+/* ================= Pihenő fül ================= */
+function renderRest() {
+  const el = $("#v-piheno");
+  if (!fullPlan().length) { el.innerHTML = `<div class="card muted">Nincs betöltött edzésterv.</div>`; return; }
+  el.innerHTML = `<p class="muted" style="margin:0 0 10px">Itt állíthatod a pihenőidőt gyakorlatonként. A változás azonnal érvényes, és a következő edzéseken is ez marad.</p>` +
+    days().map(d => `<div class="card"><h2>${esc(d)}</h2>${exOf(d).map(ex => {
+      const k = key(ex.gyakorlat), ov = restOv[k] != null;
+      return `<div class="restrow">
+        <div class="rn"><div>${esc(ex.gyakorlat)}</div><div class="muted" style="font-size:12px">Terv: ${esc(ex.pihenoText || restTxt(ex.piheno))}${ov ? " · <b style='color:var(--accent)'>módosítva</b>" : ""}</div></div>
+        <div class="rc">
+          <button class="btn small" data-rs="${esc(k)}" data-d="-15">−15</button>
+          <input class="inp" style="width:62px" data-rin="${esc(k)}" value="${mmss(restOf(ex))}" inputmode="numeric">
+          <button class="btn small" data-rs="${esc(k)}" data-d="15">+15</button>
+          ${ov ? `<button class="btn small" data-rr="${esc(k)}" title="Vissza a terv szerintire">↺</button>` : ""}
+        </div></div>`;
+    }).join("")}</div>`).join("");
+  const exByKey = k => fullPlan().find(p => key(p.gyakorlat) === k);
+  const setRest = (k, sec) => { const ex = exByKey(k); sec = Math.max(0, Math.round(sec)); if (ex && sec === ex.piheno) delete restOv[k]; else restOv[k] = sec; store.set("ez_rest", restOv); renderRest(); };
+  el.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => { const ex = exByKey(b.dataset.rs); setRest(b.dataset.rs, restOf(ex) + +b.dataset.d); });
+  el.querySelectorAll("[data-rr]").forEach(b => b.onclick = () => { delete restOv[b.dataset.rr]; store.set("ez_rest", restOv); renderRest(); });
+  el.querySelectorAll("[data-rin]").forEach(i => i.onchange = () => {
+    const v = i.value.trim(); const m = v.match(/^(\d+):(\d{1,2})$/);
+    const sec = m ? +m[1] * 60 + +m[2] : (num(v) != null ? Math.round(num(v) * 60) : null);
+    if (sec == null) return renderRest();
+    setRest(i.dataset.rin, sec);
+  });
+}
+
+let wl = null;
+async function wake(on) { try { if (on && "wakeLock" in navigator) wl = await navigator.wakeLock.request("screen"); else if (!on && wl) { await wl.release(); wl = null; } } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && draft) wake(true); });
+
+/* ================= Előrehaladás ================= */
+let pSel = store.get("ez_psel", null), pMetric = "suly", pRange = "365";
+function allExercises() {
+  const names = new Map();
+  fullPlan().forEach(p => names.set(key(p.gyakorlat), { name: p.gyakorlat, nap: p.nap }));
+  log.forEach(e => { if (!names.has(key(e.gyakorlat))) names.set(key(e.gyakorlat), { name: e.gyakorlat, nap: e.nap }); });
+  return [...names.values()];
+}
+function sessionStats(e) {
+  const kg = workKg(e) ?? 0;
+  const top = e.sets.filter(s => (s.kg ?? 0) >= kg);
+  return {
+    date: e.date, kg,
+    bestReps: Math.max(0, ...e.sets.map(s => s.ism ?? 0)),
+    repsAtTop: Math.max(0, ...top.map(s => s.ism ?? 0)),
+    totalReps: e.sets.reduce((a, s) => a + (s.ism ?? 0), 0),
+    volume: e.sets.reduce((a, s) => a + (s.ism ?? 0) * (s.kg ?? 0), 0),
+    e1rm: Math.max(0, ...e.sets.map(s => (s.kg ?? 0) * (1 + (s.ism ?? 0) / 30))),
+    sets: e.sets, id: e.id
+  };
+}
+function renderProgress() {
+  const el = $("#v-haladas");
+  const exs = allExercises();
+  if (!log.length) { el.innerHTML = `<div class="card"><h2>Még nincs mentett edzés</h2><p class="muted">Ha az Edzés fülön elmentesz gyakorlatokat, itt látod majd a súlyok és ismétlések alakulását grafikonon és táblázatban.</p></div>`; return; }
+  if (!pSel || !exs.some(x => key(x.name) === pSel)) pSel = key((exs.find(x => log.some(e => key(e.gyakorlat) === key(x.name))) || exs[0]).name);
+  const cur = exs.find(x => key(x.name) === pSel);
+  const fromDate = pRange === "all" ? "" : (() => { const d = new Date(); d.setDate(d.getDate() - +pRange); return d.toISOString().slice(0, 10); })();
+  const S = history(cur.name).filter(e => e.date >= fromDate).map(sessionStats);
+  const groups = {}; exs.forEach(x => (groups[x.nap] = groups[x.nap] || []).push(x));
+
+  const first = S[0], last = S[S.length - 1];
+  const best = S.length ? Math.max(...S.map(s => s.kg)) : null;
+  const diff = first && last ? last.kg - first.kg : null;
+
+  const metrics = {
+    suly: { label: "Súly (kg)", a: s => s.kg, b: null, la: "Munkasúly" },
+    ism: { label: "Ismétlés", a: s => s.repsAtTop, b: s => s.totalReps, la: "Legjobb sorozat a munkasúllyal", lb: "Összes ismétlés" },
+    mind: { label: "Súly + ismétlés", a: s => s.kg, b: s => s.repsAtTop, la: "Munkasúly (kg, bal skála)", lb: "Ismétlés (jobb skála)", dual: true },
+    vol: { label: "Volumen", a: s => s.volume, b: null, la: "Volumen (kg × ism.)" },
+    e1rm: { label: "Becsült 1RM", a: s => s.e1rm, b: null, la: "Becsült max (Epley)" }
+  };
+  const M = metrics[pMetric];
+
+  el.innerHTML = `
+    <div class="card">
+      <select id="pSel">${Object.entries(groups).map(([g, xs]) => `<optgroup label="${esc(g)}">${xs.map(x => `<option value="${esc(key(x.name))}" ${key(x.name) === pSel ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>`).join("")}</select>
+      <div class="seg" id="rangeSeg">${[["30", "1 hó"], ["90", "3 hó"], ["180", "6 hó"], ["365", "1 év"], ["all", "Mind"]].map(([v, l]) => `<button data-r="${v}" class="${pRange === v ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="stats">
+        <div class="stat"><div class="v">${first ? fmt(first.kg) : "–"}</div><div class="l">Kezdő súly${first ? " · " + huDate(first.date) : ""}</div></div>
+        <div class="stat"><div class="v">${last ? fmt(last.kg) : "–"}</div><div class="l">Legutóbbi súly</div></div>
+        <div class="stat"><div class="v" style="color:${diff > 0 ? "var(--good)" : diff < 0 ? "var(--bad)" : "inherit"}">${diff == null ? "–" : (diff > 0 ? "+" : "") + fmt(diff)}</div><div class="l">Változás (kg)${first && last && first.kg ? " · " + (diff >= 0 ? "+" : "") + Math.round(diff / first.kg * 100) + "%" : ""}</div></div>
+        <div class="stat"><div class="v">${S.length}</div><div class="l">Alkalom · max ${best == null ? "–" : fmt(best)} kg</div></div>
+      </div>
+      <div class="seg" id="metricSeg">${Object.entries(metrics).map(([k, m]) => `<button data-m="${k}" class="${pMetric === k ? "on" : ""}">${m.label}</button>`).join("")}</div>
+      ${S.length >= 1 ? chart(S, M) : `<p class="muted">Ebben az időszakban nincs mentés.</p>`}
+      <div class="legend"><span><i style="background:var(--chart1)"></i>${M.la}</span>${M.b ? `<span><i style="background:var(--chart2)"></i>${M.lb}</span>` : ""}</div>
+    </div>
+    <div class="card">
+      <h2>Alkalmak – ${esc(cur.name)}</h2>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Dátum</th><th>Sorozatok (kg×ism.)</th><th>Munkasúly</th><th>Össz. ism.</th><th>Változás</th><th></th></tr></thead>
+        <tbody>${S.slice().reverse().map((s, i, arr) => {
+          const prev = arr[i + 1]; const d = prev ? s.kg - prev.kg : null;
+          return `<tr><td>${huDate(s.date)}</td><td>${s.sets.map(x => `${fmt(x.kg)}×${x.ism ?? "–"}`).join(", ")}</td><td><b>${fmt(s.kg)}</b></td><td>${s.totalReps}</td>
+          <td style="color:${d > 0 ? "var(--good)" : d < 0 ? "var(--bad)" : "var(--muted)"}">${d == null ? "" : d > 0 ? "▲ +" + fmt(d) : d < 0 ? "▼ " + fmt(d) : "="}</td>
+          <td><button class="del" data-del="${s.id}" title="Törlés">✕</button></td></tr>`;
+        }).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Összesítő – minden gyakorlat</h2>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Gyakorlat</th><th>Első</th><th>Utolsó</th><th>Változás</th><th>Alkalom</th></tr></thead>
+        <tbody>${exs.map(x => {
+          const H = history(x.name).filter(e => e.date >= fromDate).map(sessionStats); if (!H.length) return "";
+          const d = H[H.length - 1].kg - H[0].kg;
+          return `<tr class="click" data-pick="${esc(key(x.name))}"><td>${esc(x.name)}<div class="muted">${esc(x.nap)}</div></td><td>${fmt(H[0].kg)}</td><td><b>${fmt(H[H.length - 1].kg)}</b></td>
+          <td style="color:${d > 0 ? "var(--good)" : d < 0 ? "var(--bad)" : "var(--muted)"}">${d > 0 ? "+" : ""}${fmt(d)} kg</td><td>${H.length}</td></tr>`;
+        }).join("")}</tbody>
+      </table></div>
+    </div>`;
+  $("#pSel").onchange = e => { pSel = e.target.value; store.set("ez_psel", pSel); renderProgress(); };
+  el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { pRange = b.dataset.r; renderProgress(); });
+  el.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { pMetric = b.dataset.m; renderProgress(); });
+  el.querySelectorAll("[data-pick]").forEach(r => r.onclick = () => { pSel = r.dataset.pick; store.set("ez_psel", pSel); renderProgress(); window.scrollTo(0, 0); });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const e = log.find(x => x.id === b.dataset.del); if (!e) return;
+    if (!confirm(`Törlöd: ${e.gyakorlat}, ${huDate(e.date)}?`)) return;
+    log = log.filter(x => x.id !== e.id); saveLog(); renderProgress();
+  });
+}
+
+function chart(S, M) {
+  const W = 400, H = 230, L = 40, R = M.dual ? 32 : 10, T = 12, B = 30;
+  const t0 = new Date(S[0].date).getTime(), t1 = new Date(S[S.length - 1].date).getTime();
+  const span = Math.max(t1 - t0, 86400000);
+  const X = d => S.length === 1 ? L + (W - L - R) / 2 : L + (new Date(d).getTime() - t0) / span * (W - L - R);
+  const scale = (vals) => {
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo -= 1; hi += 1; }
+    const raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+    return { lo, hi, step, y: v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B) }; };
+  const A = S.map(M.a), sa = scale(A);
+  let Bv = null, sb = null;
+  if (M.b) { Bv = S.map(M.b); sb = M.dual ? scale(Bv) : scale(A.concat(Bv)); }
+  const ya = M.b && !M.dual ? sb : sa;
+  const ticks = (s) => { const out = []; for (let v = s.lo; v <= s.hi + s.step / 1000; v += s.step) out.push(Math.round(v * 100) / 100); return out; };
+  let g = "";
+  for (const v of ticks(ya)) { const y = ya.y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  if (M.dual) for (const v of ticks(sb)) g += `<text x="${W - R + 5}" y="${sb.y(v) + 4}">${fmt(v)}</text>`;
+  const nx = Math.min(S.length, 5);
+  for (let i = 0; i < nx; i++) { const s = S[Math.round(i * (S.length - 1) / Math.max(1, nx - 1))]; const [, m, d] = s.date.split("-"); g += `<text x="${X(s.date)}" y="${H - 12}" text-anchor="middle">${m}.${d}.</text>`; }
+  const line = (vals, sc, color) => {
+    const pts = S.map((s, i) => [X(s.date), sc.y(vals[i])]);
+    let out = `<polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+    pts.forEach((p, i) => { const drop = i > 0 && vals[i] < vals[i - 1]; out += `<circle cx="${p[0]}" cy="${p[1]}" r="${drop ? 5 : 3.5}" fill="${drop ? "var(--bad)" : color}" stroke="var(--card)" stroke-width="1.5"><title>${huDate(S[i].date)}: ${fmt(vals[i])}</title></circle>`; });
+    return out;
+  };
+  g += line(A, ya, "var(--chart1)");
+  if (Bv) g += line(Bv, sb, "var(--chart2)");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Előrehaladás grafikon">${g}</svg><div class="muted" style="font-size:12px">Piros pont = visszaesés az előző alkalomhoz képest.</div>`;
+}
+
+/* ================= Beállítások ================= */
+function renderSettings() {
+  $("#planinfo").innerHTML = plan ? `${plan.length} gyakorlat, ${days().length} edzésnap (${days().map(esc).join(", ")})<br>Forrás: ${esc(planMeta.src || "–")} · ${esc(planMeta.at || "")}` : "Nincs betöltve.";
+  const dates = [...new Set(log.map(e => e.date))];
+  $("#loginfo").textContent = `${log.length} mentett gyakorlat, ${dates.length} edzésnapon.`;
+  const th = store.get("ez_theme", "");
+  document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.th === th));
+}
+$("#reloadPlan").onclick = async () => { await loadPlanFromServer(false, true); renderSettings(); };
+async function loadPlanFile(e) {
+  const f = e.target.files[0]; if (!f) return;
+  try { plan = parsePlan(await readXlsx(await f.arrayBuffer())); planMeta = { src: f.name + " (telefonról betöltve)", local: true, at: new Date().toLocaleString("hu-HU") }; store.set("ez_plan", plan); store.set("ez_planmeta", planMeta); flash("Edzésterv betöltve."); }
+  catch (err) { flash("Hiba: " + err.message, 6000); }
+  e.target.value = ""; renderSettings(); if (tab === "edzes" && !draft) renderHome();
+}
+$("#planFile").onchange = loadPlanFile;
+$("#exportBtn").onclick = () => {
+  if (!log.length) return flash("Még nincs mit exportálni.");
+  const sorted = log.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const rows = [["Dátum", "Nap", "Gyakorlat", "Sorozat", "Súly (kg)", "Ismétlés", "RIR", "Cél súly (kg)", "Cél ismétlés"]];
+  sorted.forEach(e => e.sets.forEach((s, i) => rows.push([e.date, e.nap, e.gyakorlat, i + 1, s.kg ?? "", s.ism ?? "", s.rir ?? "", s.celKg ?? "", s.celIsm ?? ""])));
+  const sum = [["Dátum", "Nap", "Gyakorlat", "Munkasúly (kg)", "Sorozatok", "Összes ismétlés", "Volumen (kg)"]];
+  sorted.forEach(e => { const s = sessionStats(e); sum.push([e.date, e.nap, e.gyakorlat, s.kg, e.sets.map(x => `${fmt(x.kg)}×${x.ism}`).join(", "), s.totalReps, Math.round(s.volume)]); });
+  download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }]), `edzesnaplo_${today()}.xlsx`);
+};
+$("#importFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const sheets = await readXlsx(await f.arrayBuffer());
+    const sh = sheets.find(s => /naplo/.test(norm(s.name))) || sheets[0];
+    const H = sh.rows[0].map(norm); const c = re => H.findIndex(h => re.test(h));
+    const C = { d: c(/datum/), n: c(/^nap/), g: c(/gyakorlat/), kg: c(/^suly/), i: c(/^ismetl/), r: c(/^rir/), ck: c(/cel suly/), ci: c(/cel ism/) };
+    if (C.d < 0 || C.g < 0) throw new Error("Ez nem az exportált naplófájl");
+    const map = new Map();
+    for (const r of sh.rows.slice(1)) {
+      if (!r || !r[C.g]) continue;
+      let d = r[C.d]; if (typeof d === "number") d = new Date(Math.round((d - 25569) * 86400000)).toISOString().slice(0, 10);
+      d = String(d).replace(/\./g, "-").replace(/-$/, "").trim();
+      const k = d + "|" + r[C.n] + "|" + key(r[C.g]);
+      if (!map.has(k)) map.set(k, { id: "imp" + Math.random().toString(36).slice(2), date: d, nap: String(r[C.n] ?? ""), gyakorlat: String(r[C.g]), sets: [] });
+      map.get(k).sets.push({ kg: num(r[C.kg]), ism: num(r[C.i]), rir: C.r >= 0 ? num(r[C.r]) : null, celKg: num(r[C.ck]), celIsm: r[C.ci] ?? "" });
+    }
+    let added = 0;
+    for (const e of map.values()) {
+      const i = log.findIndex(x => x.date === e.date && x.nap === e.nap && key(x.gyakorlat) === key(e.gyakorlat));
+      if (i >= 0) log[i] = e; else { log.push(e); added++; }
+    }
+    saveLog(); flash(`Visszatöltve: ${map.size} gyakorlat (${added} új).`);
+  } catch (err) { flash("Hiba: " + err.message, 6000); }
+  e.target.value = ""; renderSettings();
+};
+$("#clearLog").onclick = () => { if (confirm("Biztosan törlöd az összes mentett edzést? Előtte érdemes exportálni.")) { log = []; saveLog(); renderSettings(); flash("Napló törölve."); } };
+document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { store.set("ez_theme", b.dataset.th); applyTheme(); renderSettings(); });
+function applyTheme() { const th = store.get("ez_theme", ""); if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme; }
+
+/* ================= Indítás ================= */
+applyTheme();
+show();
+loadPlanFromServer(true).then(() => { if (tab === "edzes" && !draft) renderHome(); });
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
