@@ -104,6 +104,19 @@ h2{font-size:17px;margin:0 0 8px}
 .form input.f{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);font:16px system-ui}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:6px;padding:1px 6px;margin-left:6px}
+.det{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.det.sub{border-top:0;padding-top:0;margin-top:8px}
+.card>.det:first-child{border-top:0;margin-top:0;padding-top:0}
+.det>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.det>summary::-webkit-details-marker{display:none}
+.det>summary>span:first-child::before{content:"›";display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+.det[open]>summary>span:first-child::before{transform:rotate(90deg)}
+.det.sub>summary{font-weight:600;font-size:14px;color:var(--muted)}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:10px;width:38px;height:34px;font-size:17px;color:var(--muted);cursor:pointer}
+.timeline{font-size:14px;color:var(--muted);margin-top:6px}
+.timeline .ok{color:var(--good)} .timeline .warn{color:var(--bad);font-weight:600}
+.pill2{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.pill2.hot{background:var(--soft);color:var(--accent)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
@@ -858,7 +871,7 @@ function caliperStatus() { // heti kaliperes mérés esedékessége
   const due = lastJ == null ? isDay : (daysSince >= 7 || (isDay && daysSince >= 4));
   return { lastJ, daysSince, isDay, due };
 }
-let bMetric = "suly", bRange = "365";
+let bMetric = "suly", bRange = "365", bfOpen = false;
 const saveBody = () => store.set("ez_body", body);
 // Jackson–Pollock 3 pontos (férfi: mellkas, has, comb) + Siri-képlet
 // Nők: tricepsz, csípő (suprailiacalis), comb
@@ -905,48 +918,44 @@ function renderBody() {
   };
   const M = metrics[bMetric];
   const S = R.filter(e => M.need.every(k => e[k] != null));
+  const now = nowHM();
+  const kalTxt = cs.due ? `<span class="pill2 hot">Kaliper esedékes</span>` : `<span class="muted" style="font-size:13px;font-weight:400">${cs.lastJ ? `kaliper: ${cs.daysSince ? cs.daysSince + " napja" : "ma"}` : ""}</span>`;
   el.innerHTML = `
-    <div class="card" style="padding:12px 14px">
+    <div class="card form">
       <div class="row" style="justify-content:space-between">
-        <b>Mérési rend</b>
-        <button class="btn small" id="bRendBtn">Beállítás</button>
+        <h2 style="margin:0">Testsúly</h2>
+        <button class="iconbtn" id="bRendBtn" title="Mérési rend beállítása" aria-label="Beállítás">⚙</button>
       </div>
-      <div class="muted" style="margin-top:4px">Testsúly: minden reggel <b>${esc(bProf.ido)}</b> körül · Kaliper: hetente, <b>${NAPOK[+bProf.nap]}</b></div>
-      <div id="bRend" class="form hidden">
+      <div id="bRend" class="hidden" style="margin-top:4px">
         <div class="grid2">
           <div><label>Mérés időpontja</label><input class="f" type="time" id="bIdo" value="${esc(bProf.ido)}"></div>
           <div><label>Kaliperes mérés napja</label><select id="bNap">${NAPOK.map((n, i) => `<option value="${i}" ${+bProf.nap === i ? "selected" : ""}>${n}</option>`).join("").replace(/(<option value="0"[^>]*>vasárnap<\/option>)(.*)/, "$2$1")}</select></div>
         </div>
       </div>
-      <div style="margin-top:10px;display:grid;gap:6px">
-        <div class="msg" style="margin:0;${todayRec ? "background:var(--input)" : ""}">${todayRec ? `✓ Mai mérés megvan${todayRec.ido ? ` (${esc(todayRec.ido)})` : ""}${todayRec.ido && offTime(todayRec.ido) ? ` – <span style="color:var(--bad)">eltér a szokásostól</span>` : ""}.` : nowOff ? `Ma még nem mértél. A szokásos időpontod <b>${esc(bProf.ido)}</b> – most ${nowHM()} van, egy eltérő időpontú mérés pár tized kg-ot is eltérhet.` : `Most van a mérés ideje (${esc(bProf.ido)} ± 1 óra). Ébredés és WC után, evés-ivás előtt mérj.`}</div>
-        <div class="msg" style="margin:0;${cs.due ? "" : "background:var(--input)"}">${cs.due ? `<b>Esedékes a heti kaliperes mérés.</b> ${cs.lastJ ? `Utoljára ${cs.daysSince} napja (${huDate(cs.lastJ)}).` : "Még nem volt."}` : (cs.lastJ ? `Kaliper: utoljára ${cs.daysSince ? cs.daysSince + " napja" : "ma"} – a következő ${NAPOK[+bProf.nap]}.` : `Még nem volt kaliperes mérés – az első: ${NAPOK[+bProf.nap]}.`)}</div>
+      <div class="timeline">
+        ${todayRec && todayRec.kg != null
+          ? `<span class="ok">✓ Ma mérve: <b>${fmt(todayRec.kg)} kg</b> · ${esc(todayRec.ido || "")}</span>${todayRec.ido && offTime(todayRec.ido) ? ` <span class="warn">eltér a ${esc(bProf.ido)}-tól</span>` : ""}`
+          : `Beállított idő: <b>${esc(bProf.ido)}</b> · most: <b>${now}</b> ${nowOff ? `<span class="warn">eltér</span>` : `<span class="ok">✓ időben</span>`}`}
       </div>
-    </div>
-    <div class="card form">
-      <h2>Új mérés</h2>
-      <div class="grid2">
-        <div><label>Dátum</label><input class="f" type="date" id="bDate" value="${today()}"></div>
-        <div><label>Testsúly (kg)</label><input class="f" id="bKg" inputmode="decimal" placeholder="pl. 82,4"></div>
-      </div>
-      <label>Testzsír</label>
-      <div class="seg" id="bMode" style="margin-top:0"><button data-bm="pct" class="${mode === "pct" ? "on" : ""}">Beírom a %-ot</button><button data-bm="jp3" class="${mode === "jp3" ? "on" : ""}">3 pontos mérés (kaliper)</button></div>
-      ${mode === "pct" ? `<input class="f" id="bBf" inputmode="decimal" placeholder="Testzsír % (opcionális)">` : `
-        <div class="seg" id="bNem"><button data-nem="ferfi" class="${nem === "ferfi" ? "on" : ""}">Férfi</button><button data-nem="no" class="${nem === "no" ? "on" : ""}">Nő</button></div>
-        <div class="grid2">
-          <div><label>Életkor (év)</label><input class="f" id="bKor" inputmode="numeric" value="${bProf.kor ?? ""}" placeholder="pl. 35"></div>
-          ${SITES[nem].map(([k, l], i) => `<div><label>${l} (mm)</label><input class="f jp" id="bS${i}" inputmode="decimal"></div>`).join("")}
-        </div>
-        <div class="goal" id="bCalc" style="margin-bottom:0">Add meg az életkort és a 3 bőrredőt.</div>
-        <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Hogyan mérj?</summary>
-          <div class="help" style="margin-top:6px">
-          <ul>
-            ${SITES[nem].map(([k, l]) => `<li><b>${l}:</b> ${SITE_HELP[k]}</li>`).join("")}
-          </ul>
-          <p>Mindig a test jobb oldalán, állva, ellazult izommal mérj. A redőt hüvelyk- és mutatóujjal emeld el, a kalipert kb. 1 cm-rel mellette tedd fel, és 1–2 mp után olvass le. Helyenként 2–3 mérés átlagát írd be. Lehetőleg mindig reggel, edzés előtt mérj, hogy összehasonlítható legyen.</p>
-          <p class="muted">Képlet: Jackson–Pollock 3 pontos (${nem === "no" ? "női" : "férfi"}) + Siri. Becslés, kb. ±3–4% pontosságú – a változás iránya megbízhatóbb, mint az abszolút érték.</p>
-          </div></details>`}
-      <button class="btn primary block" id="bSave" style="margin-top:14px">Mérés mentése</button>
+      <input class="f" id="bKg" inputmode="decimal" placeholder="Testsúly (kg)" style="margin-top:10px">
+      <details class="det" id="bfDet" ${cs.due ? "open" : ""}>
+        <summary><span>Testzsír</span>${kalTxt}</summary>
+        <div class="seg" id="bMode"><button data-bm="pct" class="${mode === "pct" ? "on" : ""}">Beírom a %-ot</button><button data-bm="jp3" class="${mode === "jp3" ? "on" : ""}">3 pontos mérés</button></div>
+        ${mode === "pct" ? `<input class="f" id="bBf" inputmode="decimal" placeholder="Testzsír %">` : `
+          <div class="seg" id="bNem" style="margin-top:0"><button data-nem="ferfi" class="${nem === "ferfi" ? "on" : ""}">Férfi</button><button data-nem="no" class="${nem === "no" ? "on" : ""}">Nő</button></div>
+          <div class="grid2">
+            <div><label>Életkor (év)</label><input class="f" id="bKor" inputmode="numeric" value="${bProf.kor ?? ""}" placeholder="pl. 35"></div>
+            ${SITES[nem].map(([k, l], i) => `<div><label>${l} (mm)</label><input class="f jp" id="bS${i}" inputmode="decimal"></div>`).join("")}
+          </div>
+          <div class="muted" id="bCalc" style="margin-top:8px;font-size:14px">Add meg az életkort és a 3 bőrredőt.</div>
+          <details class="det sub"><summary><span>Hogyan mérj?</span></summary>
+            <div class="help">
+            <ul>${SITES[nem].map(([k, l]) => `<li><b>${l}:</b> ${SITE_HELP[k]}</li>`).join("")}</ul>
+            <p>Mindig a test jobb oldalán, állva, ellazult izommal mérj. A redőt hüvelyk- és mutatóujjal emeld el, a kalipert kb. 1 cm-rel mellette tedd fel, és 1–2 mp után olvass le. Helyenként 2–3 mérés átlagát írd be.</p>
+            <p class="muted">Jackson–Pollock 3 pontos (${nem === "no" ? "női" : "férfi"}) + Siri-képlet. Becslés, kb. ±3–4% – a változás iránya megbízhatóbb, mint az abszolút érték.</p>
+            </div></details>`}
+      </details>
+      <button class="btn primary block" id="bSave" style="margin-top:12px">Mentés</button>
     </div>
     ${all.length ? `
     <div class="card">
@@ -960,11 +969,13 @@ function renderBody() {
       <div class="seg" id="bMetricSeg">${Object.entries(metrics).map(([k, m]) => `<button data-bmt="${k}" class="${bMetric === k ? "on" : ""}">${m.label}</button>`).join("")}</div>
       ${S.length ? chart(S, M) : `<p class="muted">Ehhez a nézethez ${M.need.includes("bf") || M.need.includes("fat") ? "testsúly és testzsír %" : "testsúly"} kell ebben az időszakban.</p>`}
       ${S.length ? `<div class="legend"><span><i style="background:var(--chart1)"></i>${M.la}</span>${M.b ? `<span><i style="background:var(--chart2)"></i>${M.lb}</span>` : ""}</div>` : ""}
-      <p class="muted" style="font-size:12px;margin:8px 0 0">A ⚠ jelű mérések a szokásos időponttól több mint 1 órával eltértek – ezeknél a kisebb kilengés lehet időzítés is. A zsírmentes tömeg (izom, csont, víz) mutatja, hogy a fogyás zsírból vagy izomból jön: ideális, ha a zsírtömeg csökken, a zsírmentes tömeg pedig marad vagy nő.</p>
+      <details class="det sub"><summary><span>Mit mutat?</span></summary>
+        <p class="muted" style="font-size:13px;margin:4px 0 0">A zsírmentes tömeg (izom, csont, víz) mutatja, hogy a fogyás zsírból vagy izomból jön: ideális, ha a zsírtömeg csökken, a zsírmentes tömeg pedig marad vagy nő. A ⚠ jelű mérések a beállított időponttól több mint 1 órával eltértek.</p>
+      </details>
     </div>
     <div class="card">
-      <h2>Mérések</h2>
-      <div class="scroll"><table class="tbl">
+      <details class="det"><summary><span>Mérések</span><span class="muted" style="font-weight:400;font-size:13px">${all.length} db</span></summary>
+      <div class="scroll" style="margin-top:6px"><table class="tbl">
         <thead><tr><th>Dátum</th><th>Súly</th><th>Zsír %</th><th>Zsírtömeg</th><th>Bőrredő (mm)</th><th></th></tr></thead>
         <tbody>${all.slice().reverse().map((e, i, arr) => { const p = arr[i + 1]; return `<tr>
           <td>${huDate(e.date)}${e.ido ? `<div style="font-size:12px;color:${offTime(e.ido) ? "var(--bad)" : "var(--muted)"}">${esc(e.ido)}${offTime(e.ido) ? " ⚠" : ""}</div>` : ""}</td>
@@ -974,12 +985,14 @@ function renderBody() {
           <td class="muted" style="font-size:12px">${siteTxt(e)}</td>
           <td><button class="del" data-bdel="${e.date}" title="Törlés">✕</button></td></tr>`; }).join("")}</tbody>
       </table></div>
+      </details>
     </div>` : `<div class="card muted">Még nincs mérés. Az első mentés után itt látod a változást grafikonon és táblázatban.</div>`}`;
 
-  el.querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { bProf.mode = b.dataset.bm; bProf.modeTouched = today(); store.set("ez_bprof", bProf); renderBody(); });
+  el.querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { bProf.mode = b.dataset.bm; bProf.modeTouched = today(); store.set("ez_bprof", bProf); bfOpen = true; renderBody(); });
   $("#bRendBtn").onclick = () => $("#bRend").classList.toggle("hidden");
   $("#bIdo").onchange = e => { if (e.target.value) { bProf.ido = e.target.value; store.set("ez_bprof", bProf); renderBody(); } };
   $("#bNap").onchange = e => { bProf.nap = +e.target.value; store.set("ez_bprof", bProf); renderBody(); };
+  if (bfOpen) { $("#bfDet").open = true; bfOpen = false; }
   el.querySelectorAll("[data-br]").forEach(b => b.onclick = () => { bRange = b.dataset.br; renderBody(); });
   el.querySelectorAll("[data-bmt]").forEach(b => b.onclick = () => { bMetric = b.dataset.bmt; renderBody(); });
   el.querySelectorAll("[data-bdel]").forEach(b => b.onclick = () => { if (confirm(`Törlöd a ${huDate(b.dataset.bdel)} mérést?`)) { body = body.filter(x => x.date !== b.dataset.bdel); saveBody(); renderBody(); } });
@@ -992,12 +1005,12 @@ function renderBody() {
   };
   if (mode === "jp3") {
     el.querySelectorAll(".jp, #bKor").forEach(i => i.oninput = calc);
-    el.querySelectorAll("[data-nem]").forEach(b => b.onclick = () => { bProf.nem = b.dataset.nem; store.set("ez_bprof", bProf); renderBody(); });
+    el.querySelectorAll("[data-nem]").forEach(b => b.onclick = () => { bProf.nem = b.dataset.nem; store.set("ez_bprof", bProf); bfOpen = true; renderBody(); });
   }
   $("#bSave").onclick = () => {
-    const date = $("#bDate").value || today(); const kg = num($("#bKg").value);
-    let rec = { date, kg, bf: null, ido: date === today() ? nowHM() : null };
-    if (mode === "pct") rec.bf = num($("#bBf").value);
+    const date = today(); const kg = num($("#bKg").value);
+    let rec = { date, kg, bf: null, ido: nowHM() };
+    if (mode === "pct") rec.bf = $("#bBf") ? num($("#bBf").value) : null;
     else { const r = calc(); if (r) { rec = { ...rec, ...r }; bProf.kor = r.kor; store.set("ez_bprof", bProf); } else if ([0, 1, 2].some(i => $("#bS" + i).value)) return flash("Mind a 3 bőrredőt és az életkort add meg."); }
     if (rec.kg == null && rec.bf == null) return flash("Írd be legalább a testsúlyt vagy a testzsírt.");
     if (rec.bf != null && (rec.bf < 2 || rec.bf > 60)) return flash("A testzsír % értéke furcsa, ellenőrizd.");
@@ -1005,7 +1018,7 @@ function renderBody() {
     body = body.filter(x => x.date !== date);
     body.push(old ? { ...old, ...Object.fromEntries(Object.entries(rec).filter(([, v]) => v != null)) } : rec);
     saveBody();
-    flash(rec.ido && offTime(rec.ido) ? `Mentve, de ${rec.ido}-kor – a szokásos időpontod ${bProf.ido}. Legközelebb próbálj akkor mérni.` : `Mérés mentve (${huDate(date)}).`, 5000);
+    flash(offTime(rec.ido) ? `Mentve ${rec.ido}-kor – a beállított időpontod ${bProf.ido}.` : `Mentve ${rec.ido}-kor.`, 4000);
     renderBody();
   };
 }
