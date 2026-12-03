@@ -122,6 +122,19 @@ h2{font-size:17px;margin:0 0 8px}
 main.sl-l{animation:slL .18s ease-out} main.sl-r{animation:slR .18s ease-out}
 @media (prefers-reduced-motion: reduce){main.sl-l,main.sl-r{animation:none}}
 html,body{overflow-x:hidden}
+.semawrap{max-width:360px;margin:6px auto 0}
+.sep{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
+.sep>span{flex:1;height:1px;background:var(--line)}
+.manbtn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.manbtn:active{transform:scale(.94)}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.modal.hidden{display:none}
+.mbox{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@media(min-width:600px){.modal{align-items:center}.mbox{border-radius:18px}}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.semalist{padding-left:22px;margin:4px 0;font-size:15px;line-height:1.5}
+.semalist li{margin:4px 0}
+.semawrap svg{width:100%;height:auto;display:block}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
@@ -192,6 +205,18 @@ html,body{overflow-x:hidden}
 
   <!-- TEST -->
   <section id="v-test" class="hidden"></section>
+
+  <!-- MÉRÉSI HELYEK ABLAK -->
+  <div id="semaModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Mérési helyek">
+    <div class="mbox">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">Hol mérd?</h2>
+        <button class="iconbtn" id="semaClose" aria-label="Bezárás">✕</button>
+      </div>
+      <div class="seg" id="semaNem"><button data-sn="ferfi">Férfi</button><button data-sn="no">Nő</button></div>
+      <div id="semaBody"></div>
+    </div>
+  </div>
 
   <!-- MÓDOSÍTÁS -->
   <section id="v-modosit" class="hidden"></section>
@@ -899,6 +924,7 @@ const SITE_HELP = {
   csipo: "ferde redő közvetlenül a csípőcsont taraja fölött, a hónalj elülső vonalában.",
   comb: "függőleges redő a comb elején, a csípőhajlat és a térdkalács felső széle közötti felezőpontban."
 };
+const SEMA = {"ferfi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 640\" class=\"sema\" role=\"img\" aria-label=\"Bőrredőmérés helyei\"><style>.smt{font:600 15px system-ui,sans-serif;fill:var(--muted)}.smn{font:700 14px system-ui,sans-serif;fill:#fff}</style><text x=\"150\" y=\"30\" text-anchor=\"middle\" class=\"smt\">Férfi – elölről</text><circle cx=\"150\" cy=\"66\" r=\"26\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\"/><rect x=\"138\" y=\"88\" width=\"24\" height=\"14\" fill=\"var(--input)\"/><path d=\"M162,96 L212,116 L226,128 L236,170 L240,240 L244,330 L244,352 L230,354 L226,330 L222,240 L218,175 L210,168 L202,215 L200,250 L212,300 L210,360 L204,430 L198,470 L198,540 L188,600 L192,618 L164,618 L166,540 L164,470 L160,400 L155,335 L150,330 L150,330 L145,335 L140,400 L136,470 L134,540 L136,618 L108,618 L112,600 L102,540 L102,470 L96,430 L90,360 L88,300 L100,250 L98,215 L90,168 L82,175 L78,240 L74,330 L70,354 L56,352 L56,330 L60,240 L64,170 L74,128 L88,116 L138,96Z\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"150\" cy=\"258\" r=\"3\" fill=\"var(--muted)\"/><circle cx=\"120\" cy=\"172\" r=\"3\" fill=\"var(--muted)\"/><circle cx=\"180\" cy=\"172\" r=\"3\" fill=\"var(--muted)\"/><path d=\"M92,300 Q150,318 208,300\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"1\" stroke-dasharray=\"3 4\" opacity=\".6\"/><line x1=\"100\" y1=\"154\" x2=\"116\" y2=\"176\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"108.0\" y1=\"165.0\" x2=\"30\" y2=\"150\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"30\" cy=\"150\" r=\"13\" fill=\"var(--accent)\"/><text x=\"30\" y=\"155\" text-anchor=\"middle\" class=\"smn\">1</text><line x1=\"136\" y1=\"240\" x2=\"136\" y2=\"272\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"136.0\" y1=\"256.0\" x2=\"30\" y2=\"240\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"30\" cy=\"240\" r=\"13\" fill=\"var(--accent)\"/><text x=\"30\" y=\"245\" text-anchor=\"middle\" class=\"smn\">2</text><line x1=\"116\" y1=\"374\" x2=\"116\" y2=\"412\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"116.0\" y1=\"393.0\" x2=\"30\" y2=\"392\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"30\" cy=\"392\" r=\"13\" fill=\"var(--accent)\"/><text x=\"30\" y=\"397\" text-anchor=\"middle\" class=\"smn\">3</text></svg>", "no": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 600 640\" class=\"sema\" role=\"img\" aria-label=\"Bőrredőmérés helyei\"><style>.smt{font:600 15px system-ui,sans-serif;fill:var(--muted)}.smn{font:700 14px system-ui,sans-serif;fill:#fff}</style><text x=\"150\" y=\"30\" text-anchor=\"middle\" class=\"smt\">Nő – hátulról</text><circle cx=\"150\" cy=\"66\" r=\"26\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\"/><rect x=\"138\" y=\"88\" width=\"24\" height=\"14\" fill=\"var(--input)\"/><path d=\"M162,96 L204,116 L218,128 L228,170 L232,240 L236,330 L236,352 L222,354 L218,330 L214,240 L210,175 L204,168 L196,215 L194,250 L220,300 L218,360 L212,430 L206,470 L206,540 L196,600 L200,618 L164,618 L166,540 L164,470 L160,400 L155,335 L150,330 L150,330 L145,335 L140,400 L136,470 L134,540 L136,618 L100,618 L104,600 L94,540 L94,470 L88,430 L82,360 L80,300 L106,250 L104,215 L96,168 L90,175 L86,240 L82,330 L78,354 L64,352 L64,330 L68,240 L72,170 L82,128 L96,116 L138,96Z\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-linejoin=\"round\"/><line x1=\"150\" y1=\"110\" x2=\"150\" y2=\"300\" stroke=\"var(--muted)\" stroke-width=\"1\" stroke-dasharray=\"3 4\" opacity=\".6\"/><line x1=\"223\" y1=\"165\" x2=\"223\" y2=\"203\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"223.0\" y1=\"184.0\" x2=\"278\" y2=\"150\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"278\" cy=\"150\" r=\"13\" fill=\"var(--accent)\"/><text x=\"278\" y=\"155\" text-anchor=\"middle\" class=\"smn\">1</text><text x=\"450\" y=\"30\" text-anchor=\"middle\" class=\"smt\">Nő – elölről</text><circle cx=\"450\" cy=\"66\" r=\"26\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\"/><rect x=\"438\" y=\"88\" width=\"24\" height=\"14\" fill=\"var(--input)\"/><path d=\"M462,96 L504,116 L518,128 L528,170 L532,240 L536,330 L536,352 L522,354 L518,330 L514,240 L510,175 L504,168 L496,215 L494,250 L520,300 L518,360 L512,430 L506,470 L506,540 L496,600 L500,618 L464,618 L466,540 L464,470 L460,400 L455,335 L450,330 L450,330 L445,335 L440,400 L436,470 L434,540 L436,618 L400,618 L404,600 L394,540 L394,470 L388,430 L382,360 L380,300 L406,250 L404,215 L396,168 L390,175 L386,240 L382,330 L378,354 L364,352 L364,330 L368,240 L372,170 L382,128 L396,116 L438,96Z\" fill=\"var(--input)\" stroke=\"var(--muted)\" stroke-width=\"2\" stroke-linejoin=\"round\"/><circle cx=\"450\" cy=\"258\" r=\"3\" fill=\"var(--muted)\"/><path d=\"M442,180 Q422,200 402,180\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"1.5\"/><path d=\"M458,180 Q478,200 498,180\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"1.5\"/><path d=\"M384,300 Q450,318 516,300\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"1\" stroke-dasharray=\"3 4\" opacity=\".6\"/><line x1=\"390\" y1=\"276\" x2=\"404\" y2=\"296\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"397.0\" y1=\"286.0\" x2=\"322\" y2=\"270\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"322\" cy=\"270\" r=\"13\" fill=\"var(--accent)\"/><text x=\"322\" y=\"275\" text-anchor=\"middle\" class=\"smn\">2</text><line x1=\"412\" y1=\"374\" x2=\"412\" y2=\"412\" stroke=\"var(--accent)\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"412.0\" y1=\"393.0\" x2=\"322\" y2=\"392\" stroke=\"var(--accent)\" stroke-width=\"1.5\"/><circle cx=\"322\" cy=\"392\" r=\"13\" fill=\"var(--accent)\"/><text x=\"322\" y=\"397\" text-anchor=\"middle\" class=\"smn\">3</text></svg>"};
 const siteTxt = e => (SITES[e.nem === "no" ? "no" : "ferfi"]).map(([k]) => e[k]).every(v => v != null) ? (SITES[e.nem === "no" ? "no" : "ferfi"]).map(([k]) => fmt(e[k])).join(" / ") : "";
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
 function bodyStats(e) { const fat = e.kg != null && e.bf != null ? e.kg * e.bf / 100 : null; return { ...e, fat, lean: fat != null ? e.kg - fat : null }; }
@@ -959,7 +985,8 @@ function renderBody() {
           : `Beállított idő: <b>${esc(bProf.ido)}</b> · most: <b>${now}</b> ${nowOff ? `<span class="warn">eltér</span>` : `<span class="ok">✓ időben</span>`}`}
       </div>
       <input class="f" id="bKg" inputmode="decimal" placeholder="Testsúly (kg)" style="margin-top:10px">
-      <details class="det" id="bfDet" ${cs.due ? "open" : ""}>
+      <div class="sep"><span></span><button class="manbtn" id="semaBtn" aria-label="Hol mérd a testzsírt? Mérési helyek" title="Mérési helyek"><svg viewBox="0 0 24 32" width="18" height="24" aria-hidden="true"><circle cx="12" cy="5" r="3.6" fill="currentColor"/><path d="M5 11.5c0-1.6 1.3-2.8 2.9-2.8h8.2c1.6 0 2.9 1.2 2.9 2.8v8h-2.6v11h-3.1v-8.5h-0.6v8.5H9.6v-11H5z" fill="currentColor"/><circle cx="9" cy="14" r="2.1" fill="var(--accent)"/><circle cx="10.6" cy="18.6" r="2.1" fill="var(--accent)"/><circle cx="9.2" cy="25" r="2.1" fill="var(--accent)"/></svg></button><span></span></div>
+      <details class="det" id="bfDet" style="border-top:0;margin-top:0;padding-top:0" ${cs.due ? "open" : ""}>
         <summary><span>Testzsír</span>${kalTxt}</summary>
         <div class="timeline" style="margin-top:8px">${bfLine}</div>
         <div class="seg" id="bMode"><button data-bm="pct" class="${mode === "pct" ? "on" : ""}">Beírom a %-ot</button><button data-bm="jp3" class="${mode === "jp3" ? "on" : ""}">3 pontos mérés</button></div>
@@ -969,13 +996,7 @@ function renderBody() {
             <div><label>Életkor (év)</label><input class="f" id="bKor" inputmode="numeric" value="${bProf.kor ?? ""}" placeholder="pl. 35"></div>
             ${SITES[nem].map(([k, l], i) => `<div><label>${l} (mm)</label><input class="f jp" id="bS${i}" inputmode="decimal"></div>`).join("")}
           </div>
-          <div class="muted" id="bCalc" style="margin-top:8px;font-size:14px">Add meg az életkort és a 3 bőrredőt.</div>
-          <details class="det sub"><summary><span>Hogyan mérj?</span></summary>
-            <div class="help">
-            <ul>${SITES[nem].map(([k, l]) => `<li><b>${l}:</b> ${SITE_HELP[k]}</li>`).join("")}</ul>
-            <p>Mindig a test jobb oldalán, állva, ellazult izommal mérj. A redőt hüvelyk- és mutatóujjal emeld el, a kalipert kb. 1 cm-rel mellette tedd fel, és 1–2 mp után olvass le. Helyenként 2–3 mérés átlagát írd be.</p>
-            <p class="muted">Jackson–Pollock 3 pontos (${nem === "no" ? "női" : "férfi"}) + Siri-képlet. Becslés, kb. ±3–4% – a változás iránya megbízhatóbb, mint az abszolút érték.</p>
-            </div></details>`}
+          <div class="muted" id="bCalc" style="margin-top:8px;font-size:14px">Add meg az életkort és a 3 bőrredőt.</div>`}
       </details>
       <button class="btn primary block" id="bSave" style="margin-top:12px">Mentés</button>
     </div>
@@ -1016,6 +1037,7 @@ function renderBody() {
   $("#bBfIdoSet").onchange = e => { if (e.target.value) { bProf.bfIdoSet = e.target.value; store.set("ez_bprof", bProf); bfOpen = true; renderBody(); $("#bRend").classList.remove("hidden"); } };
   $("#bNap").onchange = e => { bProf.nap = +e.target.value; store.set("ez_bprof", bProf); renderBody(); $("#bRend").classList.remove("hidden"); };
   if (bfOpen) { $("#bfDet").open = true; bfOpen = false; }
+  $("#semaBtn").onclick = () => openSema(nem);
   if (keep.kg) $("#bKg").value = keep.kg;
   if (keep.bf && $("#bBf")) $("#bBf").value = keep.bf;
   el.querySelectorAll("[data-br]").forEach(b => b.onclick = () => { bRange = b.dataset.br; renderBody(); });
@@ -1057,6 +1079,25 @@ function renderBody() {
     renderBody();
   };
 }
+
+/* ================= Mérési helyek ablak ================= */
+function openSema(nem) {
+  const m = $("#semaModal");
+  const draw = n => {
+    m.querySelectorAll("[data-sn]").forEach(b => b.classList.toggle("on", b.dataset.sn === n));
+    $("#semaBody").innerHTML = `
+      <div class="semawrap">${SEMA[n]}</div>
+      <p class="muted" style="font-size:12px;margin:4px 0 8px;text-align:center">A narancs vonal a bőrredő irányát mutatja. Mindig a test <b>jobb</b> oldalán mérj – elölnézetben ez a kép bal oldala.</p>
+      <ol class="semalist">${SITES[n].map(([k, l]) => `<li><b>${l}</b> – ${SITE_HELP[k]}</li>`).join("")}</ol>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Állva, ellazult izommal mérj. A redőt hüvelyk- és mutatóujjal emeld el, a kalipert kb. 1 cm-rel mellette tedd fel, 1–2 mp után olvass le. Helyenként 2–3 mérés átlagát írd be.</p>`;
+  };
+  m.querySelectorAll("[data-sn]").forEach(b => b.onclick = () => draw(b.dataset.sn));
+  draw(nem); m.classList.remove("hidden"); document.body.style.overflow = "hidden";
+}
+function closeSema() { $("#semaModal").classList.add("hidden"); document.body.style.overflow = ""; }
+$("#semaClose").onclick = closeSema;
+$("#semaModal").onclick = e => { if (e.target.id === "semaModal") closeSema(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSema(); });
 
 /* ================= Beállítások ================= */
 function renderSettings() {
@@ -1154,7 +1195,7 @@ function swipe(dir) { // dir: +1 = következő (balra húzás), -1 = előző
 }
 (() => {
   let x0 = null, y0 = 0, t0 = 0, blocked = false;
-  const noSwipe = el => el.closest("input, select, textarea, .scroll, .chips, nav, .seg, svg, details summary");
+  const noSwipe = el => el.closest("input, select, textarea, .scroll, .chips, nav, .seg, svg, details summary, .modal");
   document.addEventListener("touchstart", e => {
     if (e.touches.length !== 1) { x0 = null; return; }
     const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
