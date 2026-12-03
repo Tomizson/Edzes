@@ -545,7 +545,7 @@ function renderWorkout() {
   const ex = exs[draft.idx]; const t = targetFor(ex, draft.date); const sets = setsOf(ex);
   const repTxt = ex.ismText || "–";
   const rest = restOf(ex);
-  const lastTxt = t.last ? t.last.sets.map(x => `${fmt(x.kg)}×${x.ism ?? "–"}${""}`).join(", ") : "";
+  const lastTxt = t.last ? t.last.sets.map(x => `${fmt(x.kg)} kg × ${x.ism ?? "–"}`).join(", ") : "";
   const el = $("#v-workout");
   el.innerHTML = `
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -572,7 +572,7 @@ function renderWorkout() {
           const hit = s.done && s.ism != null && ex.ismMin != null ? (s.ism >= (ex.ismMax ?? ex.ismMin) ? "hit" : s.ism < ex.ismMin ? "miss" : "") : "";
           return `<tr>
             <td class="setno">${i + 1}.</td>
-            <td><div class="tgt">${g.kg == null ? "?" : fmt(g.kg)} × ${g.ism ?? repTxt}</div></td>
+            <td><div class="tgt">${g.kg == null ? "? kg" : fmt(g.kg) + " kg"} × ${g.ism ?? repTxt}</div></td>
             <td><input class="inp" inputmode="decimal" data-k="kg" data-i="${i}" placeholder="${g.kg == null ? "kg" : fmt(g.kg)}" value="${s.kg == null ? "" : fmt(s.kg)}"></td>
             <td><input class="inp ${hit}" inputmode="numeric" data-k="ism" data-i="${i}" placeholder="${g.ism ?? ""}" value="${s.ism ?? ""}"></td>
             <td><button class="okbtn ${s.done ? "on" : ""}" data-ok="${i}" aria-label="Sorozat kész">✓</button></td>
@@ -797,10 +797,10 @@ function renderProgress() {
     <div class="card">
       <h2>Alkalmak – ${esc(cur.name)}</h2>
       <div class="scroll"><table class="tbl">
-        <thead><tr><th>Dátum</th><th>Sorozatok (kg×ism.)</th><th>Munkasúly</th><th>Össz. ism.</th><th>Változás</th><th></th></tr></thead>
+        <thead><tr><th>Dátum</th><th>Sorozatok</th><th>Munkasúly</th><th>Össz. ism.</th><th>Változás</th><th></th></tr></thead>
         <tbody>${S.slice().reverse().map((s, i, arr) => {
           const prev = arr[i + 1]; const d = prev ? s.kg - prev.kg : null;
-          return `<tr><td>${huDate(s.date)}</td><td>${s.sets.map(x => `${fmt(x.kg)}×${x.ism ?? "–"}`).join(", ")}</td><td><b>${fmt(s.kg)}</b></td><td>${s.totalReps}</td>
+          return `<tr><td>${huDate(s.date)}</td><td>${s.sets.map(x => `${fmt(x.kg)} kg × ${x.ism ?? "–"}`).join(", ")}</td><td><b>${fmt(s.kg)}</b></td><td>${s.totalReps}</td>
           <td style="color:${d > 0 ? "var(--good)" : d < 0 ? "var(--bad)" : "var(--muted)"}">${d == null ? "" : d > 0 ? "▲ +" + fmt(d) : d < 0 ? "▼ " + fmt(d) : "="}</td>
           <td><button class="del" data-del="${s.id}" title="Törlés">✕</button></td></tr>`;
         }).join("")}</tbody>
@@ -1073,7 +1073,7 @@ $("#exportBtn").onclick = () => {
   const rows = [["Dátum", "Nap", "Gyakorlat", "Sorozat", "Súly (kg)", "Ismétlés", "RIR", "Cél súly (kg)", "Cél ismétlés"]];
   sorted.forEach(e => e.sets.forEach((s, i) => rows.push([e.date, e.nap, e.gyakorlat, i + 1, s.kg ?? "", s.ism ?? "", s.rir ?? "", s.celKg ?? "", s.celIsm ?? ""])));
   const sum = [["Dátum", "Nap", "Gyakorlat", "Munkasúly (kg)", "Sorozatok", "Összes ismétlés", "Volumen (kg)"]];
-  sorted.forEach(e => { const s = sessionStats(e); sum.push([e.date, e.nap, e.gyakorlat, s.kg, e.sets.map(x => `${fmt(x.kg)}×${x.ism}`).join(", "), s.totalReps, Math.round(s.volume)]); });
+  sorted.forEach(e => { const s = sessionStats(e); sum.push([e.date, e.nap, e.gyakorlat, s.kg, e.sets.map(x => `${fmt(x.kg)} kg × ${x.ism}`).join(", "), s.totalReps, Math.round(s.volume)]); });
   const bt = [["Dátum", "Időpont", "Testsúly (kg)", "Testzsír (%)", "Testzsír időpont", "Zsírtömeg (kg)", "Zsírmentes tömeg (kg)", "Nem", "Mellkas (mm)", "Has (mm)", "Tricepsz (mm)", "Csípő (mm)", "Comb (mm)", "Életkor"]];
   body.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(bodyStats).forEach(e => bt.push([e.date, e.ido ?? "", e.kg ?? "", e.bf ?? "", e.bf != null ? (e.bfIdo ?? e.ido ?? "") : "", e.fat != null ? r1(e.fat) : "", e.lean != null ? r1(e.lean) : "", e.comb != null ? (e.nem === "no" ? "nő" : "férfi") : "", e.mell ?? "", e.has ?? "", e.tric ?? "", e.csipo ?? "", e.comb ?? "", e.kor ?? ""]));
   download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }, { name: "Testadatok", rows: bt, widths: [12, 9, 13, 12, 15, 14, 20, 7, 12, 10, 12, 10, 10, 9] }]), `edzesnaplo_${today()}.xlsx`);
