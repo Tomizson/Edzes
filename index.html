@@ -117,6 +117,11 @@ h2{font-size:17px;margin:0 0 8px}
 .timeline .ok{color:var(--good)} .timeline .warn{color:var(--bad);font-weight:600}
 .pill2{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
 .pill2.hot{background:var(--soft);color:var(--accent)}
+@keyframes slL{from{transform:translateX(28px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes slR{from{transform:translateX(-28px);opacity:.4}to{transform:none;opacity:1}}
+main.sl-l{animation:slL .18s ease-out} main.sl-r{animation:slR .18s ease-out}
+@media (prefers-reduced-motion: reduce){main.sl-l,main.sl-r{animation:none}}
+html,body{overflow-x:hidden}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
@@ -574,7 +579,7 @@ function renderWorkout() {
           </tr>`;
         }).join("")}</tbody>
       </table>
-      <div class="muted" style="font-size:12px;margin-top:6px">A szürke szám a múltkori érték – a ✓ ezt írja be, ha nem írsz mást.</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">A szürke szám a múltkori érték – a ✓ ezt írja be, ha nem írsz mást. Gyakorlatok között ujjhúzással is lapozhatsz.</div>
       <div class="row" style="margin-top:8px">
         <button class="btn small" id="addSet">+ sorozat</button>
         ${sets.length > 1 ? `<button class="btn small" id="remSet">− sorozat</button>` : ""}
@@ -1122,6 +1127,39 @@ $("#importFile").onchange = async e => {
 $("#clearLog").onclick = () => { if (confirm("Biztosan törlöd az összes mentett edzést? Előtte érdemes exportálni.")) { log = []; saveLog(); renderSettings(); flash("Napló törölve."); } };
 document.querySelectorAll("#themeSeg button").forEach(b => b.onclick = () => { store.set("ez_theme", b.dataset.th); applyTheme(); renderSettings(); });
 function applyTheme() { const th = store.get("ez_theme", ""); if (th) document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme; }
+
+/* ================= Lapozás ujjhúzással ================= */
+const TABS = ["edzes", "haladas", "test", "piheno", "modosit", "beall"];
+function slideIn(dir) {
+  const m = document.querySelector("main");
+  m.classList.remove("sl-l", "sl-r"); void m.offsetWidth; m.classList.add(dir > 0 ? "sl-l" : "sl-r");
+}
+function swipe(dir) { // dir: +1 = következő (balra húzás), -1 = előző
+  if (tab === "edzes" && draft) {
+    const n = exOf(draft.nap).length, i = draft.idx + dir;
+    if (i < 0 || i >= n) return;
+    draft.idx = i; saveDraft(); renderWorkout(); window.scrollTo(0, 0); slideIn(dir); return;
+  }
+  if (tab === "sugo") { if (dir < 0) { tab = "edzes"; show(); slideIn(dir); } return; }
+  const i = TABS.indexOf(tab) + dir;
+  if (i < 0 || i >= TABS.length) return;
+  tab = TABS[i]; show(); slideIn(dir);
+}
+(() => {
+  let x0 = null, y0 = 0, t0 = 0, blocked = false;
+  const noSwipe = el => el.closest("input, select, textarea, .scroll, .chips, nav, .seg, svg, details summary");
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) { x0 = null; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    blocked = !!noSwipe(e.target) || x0 < 20 || x0 > window.innerWidth - 20; // képernyőszél: rendszer-gesztus
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (x0 == null || blocked) { x0 = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0;
+    x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && dt < 700) swipe(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 
 /* ================= Indítás ================= */
 applyTheme();
