@@ -149,6 +149,8 @@ html,body{overflow-x:hidden}
 .semawrap svg{width:100%;height:auto;display:block}
 .tog{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:15px;cursor:pointer}
 .tog input{width:20px;height:20px;accent-color:var(--accent)}
+.daypick{display:flex;flex-wrap:wrap;gap:6px}
+.daypick .chip{font-size:14px;padding:7px 12px}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
@@ -714,16 +716,22 @@ function saveExercise(ex, t) {
 }
 
 /* ================= Módosítás fül ================= */
+let editSel = new Set(), editOpen = null;
 function renderEdit() {
   const el = $("#v-modosit");
   const ds = days();
+  editSel = new Set([...editSel].filter(d => ds.includes(d)));
+  if (!editSel.size && ds.length) editSel.add(ds[0]);
+  // saját gyakorlatok csoportosítva név szerint
+  const groups = new Map();
+  custom.forEach(c => { const k = key(c.gyakorlat); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); });
   el.innerHTML = `
     <div class="card form">
       <h2>Gyakorlat hozzáadása</h2>
       <p class="muted" style="margin:0">Csak ezen a telefonon jelenik meg, a központi Excelt nem módosítja.</p>
-      <label>Nap</label>
-      <select id="fNap">${ds.map(d => `<option>${esc(d)}</option>`).join("")}<option value="__uj">+ Új nap…</option></select>
-      <input class="f hidden" id="fNapUj" placeholder="Új nap neve" style="margin-top:6px">
+      <label>Melyik napokhoz? <span style="font-weight:400">(többet is választhatsz)</span></label>
+      <div class="daypick" id="fDays">${ds.map(d => `<button class="chip ${editSel.has(d) ? "on" : ""}" data-pd="${esc(d)}">${editSel.has(d) ? "✓ " : ""}${esc(d)}</button>`).join("")}<button class="chip" id="fNewDayBtn">+ Új nap</button></div>
+      <input class="f hidden" id="fNapUj" placeholder="Új nap neve (pl. Kar)" style="margin-top:6px">
       <label>Gyakorlat neve</label><input class="f" id="fNev" placeholder="pl. Tárogatás gépen">
       <div class="grid2">
         <div><label>Sorozat</label><input class="f" id="fSor" inputmode="numeric" placeholder="3"></div>
@@ -734,42 +742,67 @@ function renderEdit() {
       <button class="btn primary block" id="fAdd" style="margin-top:14px">Hozzáadás</button>
     </div>
     <div class="card">
-      <h2>Saját hozzáadott gyakorlatok</h2>
-      ${custom.length ? ds.filter(d => custom.some(c => c.nap === d)).map(d => `<div class="muted" style="margin-top:8px;font-weight:600">${esc(d)}</div>` + custom.filter(c => c.nap === d).map(c => `
-        <div class="restrow"><div class="rn"><div>${esc(c.gyakorlat)}</div><div class="muted" style="font-size:12px">${c.sorozat} × ${esc(c.ismText || "–")}${c.suly != null ? " · " + fmt(c.suly) + " kg" : ""}${c.piheno ? " · pihenő " + restTxt(c.piheno) : ""}</div></div>
-        <div class="rc"><button class="btn small" data-up="${c.id}" title="Feljebb">↑</button><button class="btn small" data-cdel="${c.id}" style="color:var(--bad)">Törlés</button></div></div>`).join("")).join("")
+      <h2>Saját gyakorlatok</h2>
+      ${groups.size ? [...groups.entries()].map(([k, arr]) => { const c = arr[0], on = new Set(arr.map(x => x.nap)); return `
+        <div class="restrow" style="flex-wrap:wrap">
+          <div class="rn"><div>${esc(c.gyakorlat)}</div><div class="muted" style="font-size:12px">${c.sorozat} × ${esc(c.ismText || "–")}${c.suly != null ? " · " + fmt(c.suly) + " kg" : ""}${c.piheno ? " · pihenő " + restTxt(c.piheno) : ""}</div>
+            <div class="muted" style="font-size:13px;margin-top:2px">Napok: <b style="color:var(--ink)">${[...on].map(esc).join(", ")}</b></div></div>
+          <div class="rc"><button class="btn small" data-gopen="${esc(k)}">${editOpen === k ? "Kész" : "Napok"}</button><button class="btn small" data-gdel="${esc(k)}" style="color:var(--bad)">Törlés</button></div>
+          ${editOpen === k ? `<div class="daypick" style="width:100%;margin-top:8px">${ds.map(d => `<button class="chip ${on.has(d) ? "on" : ""}" data-gk="${esc(k)}" data-gd="${esc(d)}">${on.has(d) ? "✓ " : ""}${esc(d)}</button>`).join("")}</div>` : ""}
+        </div>`; }).join("")
         : `<p class="muted">Még nincs saját gyakorlat.</p>`}
+      ${groups.size ? `<p class="muted" style="font-size:12px;margin:10px 0 0">A sorrendet a fejléc ☰ gombjával állíthatod. Ugyanaz a gyakorlat több napon közös előzményt használ: mindig a legutóbbi eredményedet mutatja, bármelyik napon csináltad.</p>` : ""}
     </div>`;
-  $("#fNap").onchange = e => $("#fNapUj").classList.toggle("hidden", e.target.value !== "__uj");
+
+  el.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => {
+    const d = b.dataset.pd; editSel.has(d) ? editSel.delete(d) : editSel.add(d);
+    b.classList.toggle("on", editSel.has(d)); b.textContent = (editSel.has(d) ? "✓ " : "") + d;
+  });
+  $("#fNewDayBtn").onclick = () => { const i = $("#fNapUj"); i.classList.toggle("hidden"); $("#fNewDayBtn").classList.toggle("on", !i.classList.contains("hidden")); if (!i.classList.contains("hidden")) i.focus(); };
   $("#fAdd").onclick = () => {
-    const nap = $("#fNap").value === "__uj" ? $("#fNapUj").value.trim() : $("#fNap").value;
+    const napok = [...editSel];
+    const uj = $("#fNapUj").classList.contains("hidden") ? "" : $("#fNapUj").value.trim();
+    if (uj && !napok.includes(uj)) napok.push(uj);
     const nev = $("#fNev").value.trim();
-    if (!nap) return flash("Add meg a nap nevét.");
+    if (!napok.length) return flash("Válassz legalább egy napot.");
     if (!nev) return flash("Add meg a gyakorlat nevét.");
-    if (exOf(nap).some(e => key(e.gyakorlat) === key(nev))) return flash("Ez a gyakorlat már szerepel ezen a napon.");
     const reps = parseReps($("#fIsm").value);
     if (reps.min == null) return flash("Add meg az ismétlést (pl. 10 vagy 8-12).");
     const pihTxt = $("#fPih").value.trim();
-    custom.push({
-      id: "c" + Date.now(), custom: true, nap, gyakorlat: nev,
+    const base = {
+      custom: true, gyakorlat: nev,
       sorozat: Math.max(1, Math.round(num($("#fSor").value) || 3)),
       ismMin: reps.min, ismMax: reps.max, ismText: reps.text,
       suly: num($("#fKg").value), piheno: parseRest(pihTxt), pihenoText: pihTxt,
       rirMin: null, rirText: "", prog: 0, megj: ""
+    };
+    const added = [], skipped = [];
+    napok.forEach((nap, n) => {
+      if (exOf(nap).some(e => key(e.gyakorlat) === key(nev))) { skipped.push(nap); return; }
+      custom.push({ ...base, id: "c" + Date.now() + n, nap }); added.push(nap);
     });
     store.set("ez_custom", custom);
-    flash(`Hozzáadva: ${nev} (${nap})`);
+    if (uj) editSel.add(uj);
+    flash(added.length ? `Hozzáadva: ${nev} → ${added.join(", ")}${skipped.length ? ` (már szerepelt: ${skipped.join(", ")})` : ""}` : `Ez a gyakorlat már szerepel ezeken a napokon.`, 4500);
     renderEdit();
   };
-  el.querySelectorAll("[data-cdel]").forEach(b => b.onclick = () => {
-    const c = custom.find(x => x.id === b.dataset.cdel);
-    if (!c || !confirm(`Törlöd: ${c.gyakorlat}? A korábban mentett eredményei megmaradnak.`)) return;
-    custom = custom.filter(x => x.id !== c.id); store.set("ez_custom", custom); renderEdit();
+  el.querySelectorAll("[data-gopen]").forEach(b => b.onclick = () => { editOpen = editOpen === b.dataset.gopen ? null : b.dataset.gopen; renderEdit(); });
+  el.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => {
+    const k = b.dataset.gk, d = b.dataset.gd, arr = custom.filter(c => key(c.gyakorlat) === k);
+    const has = arr.find(c => c.nap === d);
+    if (has) {
+      if (arr.length === 1 && !confirm(`Ez az utolsó nap – törlöd a(z) ${has.gyakorlat} gyakorlatot? A korábbi eredményei megmaradnak.`)) return;
+      custom = custom.filter(c => c !== has);
+    } else {
+      if (exOf(d).some(e => key(e.gyakorlat) === k)) return flash("Ezen a napon már szerepel egy ilyen nevű gyakorlat.");
+      const { id, nap, ...rest } = arr[0]; custom.push({ ...rest, id: "c" + Date.now(), nap: d });
+    }
+    store.set("ez_custom", custom); if (!custom.some(c => key(c.gyakorlat) === k)) editOpen = null; renderEdit();
   });
-  el.querySelectorAll("[data-up]").forEach(b => b.onclick = () => {
-    const i = custom.findIndex(x => x.id === b.dataset.up);
-    const j = custom.slice(0, i).map((x, k) => [x, k]).filter(([x]) => x.nap === custom[i].nap).pop();
-    if (j) { [custom[i], custom[j[1]]] = [custom[j[1]], custom[i]]; store.set("ez_custom", custom); renderEdit(); }
+  el.querySelectorAll("[data-gdel]").forEach(b => b.onclick = () => {
+    const k = b.dataset.gdel, arr = custom.filter(c => key(c.gyakorlat) === k);
+    if (!arr.length || !confirm(`Törlöd: ${arr[0].gyakorlat} (${arr.map(c => c.nap).join(", ")})? A korábban mentett eredményei megmaradnak.`)) return;
+    custom = custom.filter(c => key(c.gyakorlat) !== k); store.set("ez_custom", custom); renderEdit();
   });
 }
 
