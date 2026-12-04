@@ -123,6 +123,18 @@ main.sl-l{animation:slL .18s ease-out} main.sl-r{animation:slR .18s ease-out}
 @media (prefers-reduced-motion: reduce){main.sl-l,main.sl-r{animation:none}}
 html,body{overflow-x:hidden}
 .semawrap{max-width:360px;margin:6px auto 0}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hrow h1{margin:0}
+.dr{display:flex;align-items:center;gap:12px;padding:14px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:relative;transition:box-shadow .15s,background .15s}
+.dr .grip{color:var(--muted);letter-spacing:-3px;font-weight:700}
+.dblock{margin-bottom:8px;position:relative}
+.dblock .dhead{margin-bottom:0}
+.dblock .cnt{margin-left:auto;font-size:13px}
+.exlist{padding:6px 0 0 18px}
+.dr.ex{padding:10px 12px;margin-bottom:6px;font-size:15px}
+.dblock.lift{z-index:2}
+.dblock.lift>.dhead{background:var(--soft);border-color:var(--accent);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.dr.lift{z-index:2;background:var(--soft);border-color:var(--accent);box-shadow:0 10px 24px rgba(0,0,0,.25);cursor:grabbing;transition:none}
 .sep{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
 .sep>span{flex:1;height:1px;background:var(--line)}
 .manbtn{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -135,13 +147,15 @@ html,body{overflow-x:hidden}
 .semalist{padding-left:22px;margin:4px 0;font-size:15px;line-height:1.5}
 .semalist li{margin:4px 0}
 .semawrap svg{width:100%;height:auto;display:block}
+.tog{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:15px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--accent)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 </style>
 </head>
 <body>
 <header>
-  <h1>Edzés<span>napló</span></h1>
+  <div class="hrow"><h1>Edzés<span>napló</span></h1><button class="iconbtn" id="orderBtn" title="Napok sorrendje" aria-label="Napok sorrendje"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button></div>
   <nav>
     <button data-tab="edzes" class="on">Edzés</button>
     <button data-tab="haladas">Előrehaladás</button>
@@ -218,6 +232,19 @@ html,body{overflow-x:hidden}
     </div>
   </div>
 
+  <!-- NAPOK SORRENDJE ABLAK -->
+  <div id="orderModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Napok sorrendje">
+    <div class="mbox">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">Sorrend</h2>
+        <button class="iconbtn" id="orderClose" aria-label="Bezárás">✕</button>
+      </div>
+      <p class="muted" style="font-size:14px;margin:6px 0 10px">Tartsd lenyomva a napot vagy a gyakorlatot, majd húzd a helyére. Egy napra koppintva látod a gyakorlatait.</p>
+      <div id="orderList"></div>
+      <button class="btn small" id="orderReset" style="margin-top:12px">Eredeti sorrend</button>
+    </div>
+  </div>
+
   <!-- MÓDOSÍTÁS -->
   <section id="v-modosit" class="hidden"></section>
 
@@ -237,11 +264,13 @@ html,body{overflow-x:hidden}
     </div>
     <div class="card">
       <h2>Napló mentése, visszatöltése</h2>
-      <p class="muted">A mentett edzések és testmérések ezen a telefonon, a böngészőben tárolódnak. Időnként exportáld Excelbe, így megmaradnak telefoncsere vagy böngészőtörlés után is, és visszatölthetők.</p>
+      <p class="muted">A mentett edzések és testmérések ezen a telefonon, a böngészőben tárolódnak. A mentés egy Excel-fájlt tesz a telefon Letöltések / Fájlok mappájába – ebből telefoncsere vagy böngészőtörlés után is visszatölthetők.</p>
       <div class="row">
-        <button class="btn primary" id="exportBtn">Napló exportálása Excelbe</button>
+        <button class="btn primary" id="exportBtn">Napló mentése most</button>
         <label class="btn">Napló visszatöltése Excelből<input type="file" id="importFile" accept=".xlsx" hidden></label>
       </div>
+      <label class="tog"><input type="checkbox" id="autoBk"><span>Automatikus mentés az utolsó gyakorlat után és az edzés végén</span></label>
+      <p class="muted" id="bkinfo" style="margin:4px 0 0"></p>
       <p class="muted" id="loginfo"></p>
     </div>
     <div class="card">
@@ -466,8 +495,19 @@ const saveLog = () => store.set("ez_log", log);
 const saveDraft = () => store.set("ez_draft", draft);
 let custom = store.get("ez_custom", []); // csak ezen az eszközön hozzáadott gyakorlatok
 const fullPlan = () => (plan || []).concat(custom);
-const days = () => [...new Set(fullPlan().map(p => p.nap))];
-const exOf = nap => fullPlan().filter(p => p.nap === nap);
+let dayOrder = store.get("ez_dayorder", []);
+const days = () => {
+  const ds = [...new Set(fullPlan().map(p => p.nap))];
+  const pos = d => { const i = dayOrder.indexOf(d); return i < 0 ? 1000 + ds.indexOf(d) : i; };
+  return ds.sort((a, b) => pos(a) - pos(b));
+};
+let exOrder = store.get("ez_exorder", {}); // {nap: [gyakorlatnevek]}
+const exOf = nap => {
+  const xs = fullPlan().filter(p => p.nap === nap), o = exOrder[nap] || [];
+  const orig = new Map(xs.map((e, i) => [e, i]));
+  const pos = e => { const i = o.indexOf(e.gyakorlat); return i < 0 ? 1000 + orig.get(e) : i; };
+  return xs.sort((a, b) => pos(a) - pos(b));
+};
 const key = s => norm(s);
 const restOf = ex => restOv[key(ex.gyakorlat)] ?? ex.piheno;
 
@@ -537,7 +577,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = b
 function renderHome() {
   const el = $("#v-home");
   if (!fullPlan().length) { el.innerHTML = `<div class="card"><h2>Nincs még edzésterv</h2><p class="muted">Tedd az <b>edzesterv.xlsx</b> fájlt az oldal mellé a GitHubon, vagy töltsd be a telefonodról.</p><label class="btn primary">Edzésterv betöltése<input type="file" accept=".xlsx" hidden id="planFile3"></label></div>`; $("#planFile3").onchange = loadPlanFile; return; }
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="muted">Terv: ${esc(planMeta.src || "–")}</span><label class="btn small">Másik terv<input type="file" accept=".xlsx" hidden id="planFile2"></label></div>${(() => { const cs = caliperStatus(); const t = body.some(e => e.date === today()); const items = []; if (!t && !offTime(nowHM())) items.push(`reggeli testsúlymérés (${esc(bProf.ido)})`); if (cs.due) items.push("heti kaliperes mérés"); return items.length ? `<button class="msg" id="bRemind" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit;font-size:14px">⏰ Ma esedékes: ${items.join(", ")} → Test fül</button>` : ""; })()}<p class="muted" style="margin:0 0 10px">Melyik napot edzed ma?</p>` + days().map(d => {
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:0 0 10px"><span class="muted">Terv: ${esc(planMeta.src || "–")}</span><label class="btn small">Másik terv<input type="file" accept=".xlsx" hidden id="planFile2"></label></div>${(() => { const cs = caliperStatus(); const t = body.some(e => e.date === today()); const items = []; if (!t && !offTime(nowHM())) items.push(`reggeli testsúlymérés (${esc(bProf.ido)})`); if (cs.due) items.push("heti kaliperes mérés"); return items.length ? `<button class="msg" id="bRemind" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit;font-size:14px">⏰ Ma esedékes: ${items.join(", ")} → Test fül</button>` : ""; })()}${needsBackup() && (daysSinceBackup() == null ? log.length + body.length >= 5 : daysSinceBackup() >= 7) ? `<button class="msg" id="bkRemind" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit;font-size:14px">💾 ${backup.at ? daysSinceBackup() + " napja nem mentetted a naplót" : "Még nem mentetted a naplót"} – koppints a mentéshez.</button>` : ""}<p class="muted" style="margin:0 0 10px">Melyik napot edzed ma?</p>` + days().map(d => {
     const exs = exOf(d); const last = log.filter(e => e.nap === d).map(e => e.date).sort().pop();
     return `<button class="card daycard" data-day="${esc(d)}"><div><b>${esc(d)}</b><div class="muted">${exs.length} gyakorlat${last ? " · legutóbb: " + huDate(last) : ""}</div></div><span style="font-size:24px;color:var(--accent)">›</span></button>`;
   }).join("");
@@ -546,6 +586,7 @@ function renderHome() {
   $("#planFile2").onchange = loadPlanFile;
   $("#helpBtn").onclick = () => { tab = "sugo"; show(); };
   if ($("#bRemind")) $("#bRemind").onclick = () => { tab = "test"; show(); };
+  if ($("#bkRemind")) $("#bkRemind").onclick = () => { exportLog(false); renderHome(); };
 }
 function startDay(nap) {
   const d = today();
@@ -642,6 +683,7 @@ function renderWorkout() {
     const unsaved = exs.filter(e => !isSaved(e) && (draft.ex[e.gyakorlat] || []).some(x => x.done || x.ism != null));
     if (unsaved.length && !confirm(`Van el nem mentett gyakorlat (${unsaved.map(e => e.gyakorlat).join(", ")}). Kilépsz mentés nélkül?`)) return;
     draft = null; saveDraft(); wake(false); flash("Szép munka! Az edzés lezárva."); show();
+    autoBackup("edzés vége");
   };
 }
 function restTxt(sec) { if (!sec) return "–"; const m = Math.floor(sec / 60), s = sec % 60; return s ? `${m}:${String(s).padStart(2, "0")} perc` : `${m} perc`; }
@@ -665,7 +707,9 @@ function saveExercise(ex, t) {
   saveLog();
   const exs = exOf(draft.nap);
   flash(`Mentve: ${ex.gyakorlat}`);
+  const lastOne = exs[exs.length - 1] === ex || exs.every(isSaved);
   if (draft.idx < exs.length - 1) draft.idx++;
+  if (lastOne) setTimeout(() => autoBackup("utolsó gyakorlat"), 700);
   saveDraft(); renderWorkout(); window.scrollTo(0, 0);
 }
 
@@ -1071,6 +1115,7 @@ function renderBody() {
     body.push(old ? { ...old, ...Object.fromEntries(Object.entries(rec).filter(([, v]) => v != null)) } : rec);
     saveBody();
     $("#bKg").value = ""; if ($("#bBf")) $("#bBf").value = "";
+    if (daysSinceBackup() == null || daysSinceBackup() >= 7) setTimeout(() => autoBackup("heti mentés"), 600);
     const warns = [];
     if (rec.bf != null && offDay(date)) warns.push(`a testzsír beállított napja ${NAPOK[+bProf.nap]}`);
     if (rec.ido && offTime(rec.ido)) warns.push(`a testsúly beállított ideje ${bProf.ido}`);
@@ -1097,16 +1142,91 @@ function openSema(nem) {
 function closeSema() { $("#semaModal").classList.add("hidden"); document.body.style.overflow = ""; }
 $("#semaClose").onclick = closeSema;
 $("#semaModal").onclick = e => { if (e.target.id === "semaModal") closeSema(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSema(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSema(); closeOrder(); } });
+
+/* ================= Napok és gyakorlatok sorrendje (hosszú nyomás + húzás) ================= */
+let dragActive = false, orderOpenDays = new Set();
+document.addEventListener("touchmove", e => { if (dragActive) e.preventDefault(); }, { passive: false });
+function renderOrder() {
+  const list = $("#orderList");
+  list.innerHTML = days().map(d => `
+    <div class="dblock" data-d="${esc(d)}">
+      <div class="dr dhead"><span class="grip">⋮⋮</span><b>${esc(d)}</b><span class="muted cnt">${exOf(d).length} gyakorlat <span class="chev">${orderOpenDays.has(d) ? "▴" : "▾"}</span></span></div>
+      <div class="exlist ${orderOpenDays.has(d) ? "" : "hidden"}">${exOf(d).map(e => `<div class="dr ex" data-g="${esc(e.gyakorlat)}"><span class="grip">⋮⋮</span><span>${esc(e.gyakorlat)}</span></div>`).join("")}</div>
+    </div>`).join("");
+  list.querySelectorAll(".dblock").forEach(bl => {
+    const head = bl.querySelector(".dhead");
+    makeDraggable(head, bl, saveOrder, () => { // rövid koppintás: gyakorlatok ki/be
+      const d = bl.dataset.d; orderOpenDays.has(d) ? orderOpenDays.delete(d) : orderOpenDays.add(d);
+      bl.querySelector(".exlist").classList.toggle("hidden"); head.querySelector(".chev").textContent = orderOpenDays.has(d) ? "▴" : "▾";
+    });
+    bl.querySelectorAll(".ex").forEach(ex => makeDraggable(ex, ex, saveOrder));
+  });
+}
+function saveOrder() {
+  const blocks = [...$("#orderList").querySelectorAll(".dblock")];
+  dayOrder = blocks.map(b => b.dataset.d); store.set("ez_dayorder", dayOrder);
+  blocks.forEach(b => { exOrder[b.dataset.d] = [...b.querySelectorAll(".ex")].map(x => x.dataset.g); });
+  store.set("ez_exorder", exOrder);
+}
+function makeDraggable(handle, item, onDrop, onTap) {
+  let timer = null, dragging = false, startY = 0, downY = 0, moved = false;
+  const begin = y => {
+    downY = startY = y; moved = false;
+    timer = setTimeout(() => { timer = null; dragging = true; dragActive = true; item.classList.add("lift"); try { navigator.vibrate && navigator.vibrate(25); } catch (_) {} }, 320);
+  };
+  const move = (y, e) => {
+    if (!dragging) { if (Math.abs(y - downY) > 8) { moved = true; clearTimeout(timer); timer = null; } return; }
+    e.preventDefault();
+    const prev = item.previousElementSibling, next = item.nextElementSibling, dy = y - startY;
+    let swapped = false; const before = item.offsetTop;
+    if (prev && dy < -prev.offsetHeight / 2) { item.parentNode.insertBefore(item, prev); swapped = true; }
+    else if (next && dy > next.offsetHeight / 2) { item.parentNode.insertBefore(next, item); swapped = true; }
+    if (swapped) startY += item.offsetTop - before;
+    item.style.transform = `translateY(${y - startY}px)`;
+  };
+  const end = () => {
+    const wasTap = timer && !moved && !dragging;
+    clearTimeout(timer); timer = null;
+    if (dragging) { dragging = false; dragActive = false; item.classList.remove("lift"); item.style.transform = ""; onDrop(); }
+    else if (wasTap && onTap) onTap();
+  };
+  handle.addEventListener("touchstart", e => { if (e.touches.length === 1) begin(e.touches[0].clientY); }, { passive: true });
+  handle.addEventListener("touchmove", e => move(e.touches[0].clientY, e), { passive: false });
+  handle.addEventListener("touchend", e => { if (dragging || (onTap && !moved)) e.preventDefault(); end(); });
+  handle.addEventListener("touchcancel", end);
+  handle.addEventListener("mousedown", e => {
+    if (e.button) return; begin(e.clientY);
+    const mm = ev => move(ev.clientY, ev), mu = () => { end(); removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); };
+    addEventListener("mousemove", mm); addEventListener("mouseup", mu);
+  });
+  handle.addEventListener("contextmenu", e => e.preventDefault());
+}
+function openOrder() {
+  if (!days().length) return flash("Nincs még betöltött edzésterv.");
+  renderOrder(); $("#orderModal").classList.remove("hidden"); document.body.style.overflow = "hidden";
+}
+function closeOrder() {
+  const m = $("#orderModal"); if (m.classList.contains("hidden")) return;
+  m.classList.add("hidden"); document.body.style.overflow = ""; show();
+}
+$("#orderBtn").onclick = openOrder;
+$("#orderClose").onclick = closeOrder;
+$("#orderModal").onclick = e => { if (e.target.id === "orderModal") closeOrder(); };
+$("#orderReset").onclick = () => { if (!confirm("Visszaállítod a napok és a gyakorlatok sorrendjét az Excel szerintire?")) return; dayOrder = []; exOrder = {}; store.set("ez_dayorder", dayOrder); store.set("ez_exorder", exOrder); renderOrder(); flash("Visszaállítva az Excel szerinti sorrendre."); };
 
 /* ================= Beállítások ================= */
 function renderSettings() {
   $("#planinfo").innerHTML = plan ? `${plan.length} gyakorlat, ${days().length} edzésnap (${days().map(esc).join(", ")})<br>Forrás: ${esc(planMeta.src || "–")} · ${esc(planMeta.at || "")}` : "Nincs betöltve.";
   const dates = [...new Set(log.map(e => e.date))];
   $("#loginfo").textContent = `${log.length} mentett gyakorlat, ${dates.length} edzésnapon · ${body.length} testmérés.`;
+  $("#autoBk").checked = !!backup.auto;
+  const ds = daysSinceBackup();
+  $("#bkinfo").innerHTML = backup.at ? `Utolsó mentés: <b>${huDate(backup.at.slice(0, 10))}</b> (${ds ? ds + " napja" : "ma"})${needsBackup() ? " · azóta van új adat" : " · naprakész ✓"}` : "Még nem volt mentés.";
   const th = store.get("ez_theme", "");
   document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("on", b.dataset.th === th));
 }
+$("#autoBk").onchange = e => { backup.auto = e.target.checked; store.set("ez_backup", backup); };
 $("#reloadPlan").onclick = async () => { await loadPlanFromServer(false, true); renderSettings(); };
 async function loadPlanFile(e) {
   const f = e.target.files[0]; if (!f) return;
@@ -1115,7 +1235,18 @@ async function loadPlanFile(e) {
   e.target.value = ""; renderSettings(); if (tab === "edzes" && !draft) renderHome();
 }
 $("#planFile").onchange = loadPlanFile;
-$("#exportBtn").onclick = () => {
+const SETTING_KEYS = ["ez_custom", "ez_rest", "ez_dayorder", "ez_exorder", "ez_bprof", "ez_plan", "ez_planmeta"];
+const dataSig = () => JSON.stringify(custom).length + ":" + JSON.stringify(restOv).length + ":" + JSON.stringify(log).length + ":" + JSON.stringify(body).length + ":" + log.length + ":" + body.length;
+let backup = store.get("ez_backup", { auto: true, at: null, sig: null });
+const daysSinceBackup = () => backup.at ? Math.floor((Date.now() - new Date(backup.at)) / 86400000) : null;
+const needsBackup = () => (log.length || body.length) && backup.sig !== dataSig();
+function autoBackup(reason) {
+  if (!backup.auto || !needsBackup()) return;
+  exportLog(true); flash(`Napló automatikusan mentve (${reason}).`, 4000);
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
+$("#exportBtn").onclick = () => exportLog(false);
+function exportLog(auto) {
   if (!log.length && !body.length) return flash("Még nincs mit exportálni.");
   const sorted = log.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const rows = [["Dátum", "Nap", "Gyakorlat", "Sorozat", "Súly (kg)", "Ismétlés", "RIR", "Cél súly (kg)", "Cél ismétlés"]];
@@ -1124,8 +1255,12 @@ $("#exportBtn").onclick = () => {
   sorted.forEach(e => { const s = sessionStats(e); sum.push([e.date, e.nap, e.gyakorlat, s.kg, e.sets.map(x => `${fmt(x.kg)} kg × ${x.ism}`).join(", "), s.totalReps, Math.round(s.volume)]); });
   const bt = [["Dátum", "Időpont", "Testsúly (kg)", "Testzsír (%)", "Testzsír időpont", "Zsírtömeg (kg)", "Zsírmentes tömeg (kg)", "Nem", "Mellkas (mm)", "Has (mm)", "Tricepsz (mm)", "Csípő (mm)", "Comb (mm)", "Életkor"]];
   body.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(bodyStats).forEach(e => bt.push([e.date, e.ido ?? "", e.kg ?? "", e.bf ?? "", e.bf != null ? (e.bfIdo ?? e.ido ?? "") : "", e.fat != null ? r1(e.fat) : "", e.lean != null ? r1(e.lean) : "", e.comb != null ? (e.nem === "no" ? "nő" : "férfi") : "", e.mell ?? "", e.has ?? "", e.tric ?? "", e.csipo ?? "", e.comb ?? "", e.kor ?? ""]));
-  download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }, { name: "Testadatok", rows: bt, widths: [12, 9, 13, 12, 15, 14, 20, 7, 12, 10, 12, 10, 10, 9] }]), `edzesnaplo_${today()}.xlsx`);
-};
+  download(writeXlsx([{ name: "Napló", rows, widths: [12, 12, 28, 9, 10, 10, 6, 13, 13] }, { name: "Összesítő", rows: sum, widths: [12, 12, 28, 15, 40, 15, 13] }, { name: "Testadatok", rows: bt, widths: [12, 9, 13, 12, 15, 14, 20, 7, 12, 10, 12, 10, 10, 9] },
+    { name: "Saját gyakorlatok", rows: [["Nap", "Gyakorlat", "Sorozat", "Ismétlés", "Kezdő súly (kg)", "Pihenő"]].concat(custom.map(c => [c.nap, c.gyakorlat, c.sorozat, c.ismText, c.suly ?? "", c.pihenoText || restTxt(c.piheno)])), widths: [14, 32, 9, 10, 15, 14] },
+    { name: "Beállítások", rows: [["Kulcs", "Érték (ne módosítsd)"]].concat(SETTING_KEYS.filter(k => k !== "ez_plan" || planMeta.local).map(k => [k, JSON.stringify(store.get(k, null))])), widths: [16, 80] }]), `edzesnaplo_${today()}.xlsx`);
+  backup.at = new Date().toISOString(); backup.sig = dataSig(); store.set("ez_backup", backup);
+  if (tab === "beall") renderSettings();
+}
 $("#importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
@@ -1168,7 +1303,23 @@ $("#importFile").onchange = async e => {
       const i = log.findIndex(x => x.date === e.date && x.nap === e.nap && key(x.gyakorlat) === key(e.gyakorlat));
       if (i >= 0) log[i] = e; else { log.push(e); added++; }
     }
-    saveLog(); flash(`Visszatöltve: ${map.size} gyakorlat (${added} új)${bodyAdded ? `, ${bodyAdded} testmérés` : ""}.`);
+    saveLog();
+    let setRestored = 0;
+    const ssh = sheets.find(s => /beallitas/.test(norm(s.name)));
+    if (ssh) {
+      for (const r of ssh.rows.slice(1)) {
+        const k = r && String(r[0] ?? ""); if (!SETTING_KEYS.includes(k) || r[1] == null || r[1] === "") continue;
+        let v; try { v = JSON.parse(r[1]); } catch (_) { continue; }
+        if (v == null) continue;
+        if (k === "ez_custom") { const have = new Set(custom.map(c => c.nap + "|" + key(c.gyakorlat))); v.forEach(c => { if (!have.has(c.nap + "|" + key(c.gyakorlat))) custom.push(c); }); store.set(k, custom); }
+        else if (k === "ez_rest") { restOv = Object.assign({}, v, restOv); store.set(k, restOv); }
+        else if (k === "ez_plan") { if (!plan || !planMeta.local) { plan = v; store.set(k, v); } else continue; }
+        else if (k === "ez_planmeta") { if (v.local && (!planMeta.local)) { planMeta = v; store.set(k, v); } else continue; }
+        else { store.set(k, v); if (k === "ez_dayorder") dayOrder = v; if (k === "ez_exorder") exOrder = v; if (k === "ez_bprof") bProf = Object.assign(bProf, v); }
+        setRestored++;
+      }
+    }
+    flash(`Visszatöltve: ${map.size} gyakorlat (${added} új)${bodyAdded ? `, ${bodyAdded} testmérés` : ""}${setRestored ? ", saját gyakorlatok és beállítások" : ""}.`, 5000);
   } catch (err) { flash("Hiba: " + err.message, 6000); }
   e.target.value = ""; renderSettings();
 };
