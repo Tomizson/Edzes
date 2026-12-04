@@ -529,24 +529,28 @@ async function loadPlanFromServer(silent, force) {
 }
 
 /* ================= Cél számítása ================= */
-function history(gyak, beforeDate) {
-  return log.filter(e => key(e.gyakorlat) === key(gyak) && (!beforeDate || e.date < beforeDate)).sort((a, b) => a.date < b.date ? -1 : 1);
+const savedAt = e => parseInt(String(e.id), 10) || 0; // az azonosító eleje a mentés időpontja
+function history(gyak, beforeDate, exceptNap) {
+  // korábbi napok + ugyanaznap egy MÁSIK edzésnapon mentett alkalom is számít
+  return log.filter(e => key(e.gyakorlat) === key(gyak) && (!beforeDate || e.date < beforeDate || (exceptNap != null && e.date === beforeDate && e.nap !== exceptNap)))
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : savedAt(a) - savedAt(b));
 }
 function workKg(e) { const k = e.sets.map(s => s.kg).filter(v => v != null); return k.length ? Math.max(...k) : null; }
-function targetFor(ex, date) {
-  const h = history(ex.gyakorlat, date); const last = h[h.length - 1] || null;
+function targetFor(ex, date, nap) {
+  const h = history(ex.gyakorlat, date, nap); const last = h[h.length - 1] || null;
   const lk = last ? workKg(last) : null;
   if (lk == null) { const kg = ex.suly ?? null; return { kg, up: false, ready: false, last, set: () => ({ kg, ism: ex.ismMin }) }; }
   const need = ex.ismMax ?? ex.ismMin;
   const okRir = () => true;
-  const good = last.sets.filter(x => x.kg != null && x.kg >= lk && x.ism != null && need != null && x.ism >= need && okRir(x)).length;
-  const ready = need != null && good >= ex.sorozat;
+  const good = last.sets.filter(x => x.kg != null && x.ism != null && need != null && x.ism >= need && okRir(x)).length;
+  const ready = need != null && good > 0 && good === last.sets.length; // minden sorozatban megvolt a felső ismétlés
   const up = ready && ex.prog > 0;
   const kg = up ? Math.round((lk + ex.prog) * 100) / 100 : lk;
-  const set = i => {
-    if (up) return { kg, ism: ex.ismMin };
+  const set = i => { // sorozatonként a legutóbb abban a sorozatban használt súly és ismétlés
     const p = last.sets[i] || last.sets[last.sets.length - 1];
-    return { kg: p && p.kg != null ? p.kg : lk, ism: p && p.ism != null ? p.ism : ex.ismMin };
+    const pk = p && p.kg != null ? p.kg : lk;
+    if (up) return { kg: Math.round((pk + ex.prog) * 100) / 100, ism: ex.ismMin };
+    return { kg: pk, ism: p && p.ism != null ? p.ism : ex.ismMin };
   };
   return { kg, up, ready, last, set };
 }
@@ -601,7 +605,10 @@ function startDay(nap) {
 }
 
 function setsOf(ex) {
-  if (!draft.ex[ex.gyakorlat]) draft.ex[ex.gyakorlat] = Array.from({ length: ex.sorozat }, () => ({ kg: null, ism: null, rir: null, done: false }));
+  if (!draft.ex[ex.gyakorlat]) {
+    const last = targetFor(ex, draft.date, draft.nap).last; // annyi sorozat, ahány legutóbb volt
+    draft.ex[ex.gyakorlat] = Array.from({ length: last && last.sets.length ? last.sets.length : ex.sorozat }, () => ({ kg: null, ism: null, rir: null, done: false }));
+  }
   return draft.ex[ex.gyakorlat];
 }
 function isSaved(ex) { return log.some(e => e.date === draft.date && e.nap === draft.nap && key(e.gyakorlat) === key(ex.gyakorlat)); }
@@ -610,7 +617,7 @@ function renderWorkout() {
   const exs = exOf(draft.nap);
   if (!exs.length) { draft = null; saveDraft(); return show(); }
   draft.idx = Math.min(draft.idx, exs.length - 1);
-  const ex = exs[draft.idx]; const t = targetFor(ex, draft.date); const sets = setsOf(ex);
+  const ex = exs[draft.idx]; const t = targetFor(ex, draft.date, draft.nap); const sets = setsOf(ex);
   const repTxt = ex.ismText || "–";
   const rest = restOf(ex);
   const lastTxt = t.last ? t.last.sets.map(x => `${fmt(x.kg)} kg × ${x.ism ?? "–"}`).join(", ") : "";
